@@ -1,0 +1,89 @@
+# Database Design (all PLANNED - no tables exist yet)
+
+## Foundation models (build first)
+
+### `Branch`
+| Field | Type | Notes |
+|---|---|---|
+| `name` | CharField(100) | unique |
+| `code` | CharField(10) | unique; used in invoice numbers (HB, SB1) |
+| `address`, `phone` | Text / Char | optional |
+| `is_head` | Boolean | default False |
+| `is_active` | Boolean | default True; deactivate instead of deleting |
+| `created_at` | DateTime | automatic |
+
+Constraint: a **partial unique constraint** on `is_head` where `is_head = True` so the database allows only one head branch.
+
+### `User` (custom, extends `AbstractUser`; set `AUTH_USER_MODEL` before the first migration)
+| Field | Type | Notes |
+|---|---|---|
+| `role` | CharField, choices | owner, manager, accountant, salesman |
+| `branch` | ForeignKey to Branch | nullable (Owner only); `on_delete=PROTECT` |
+
+Rules: non-owner must have a branch (model `clean()`); the first Owner must be created by a safe command, because Django's default `createsuperuser` skips `clean()` and uses the default role. **PENDING:** one branch per user, or several for managers (C-1).
+
+```mermaid
+erDiagram
+    BRANCH ||--o{ USER : "has (nullable for Owner)"
+```
+
+## Business models
+
+```mermaid
+erDiagram
+    BRANCH ||--o{ STOCK : holds
+    PRODUCT ||--o{ STOCK : "stocked as"
+    CATEGORY ||--o{ PRODUCT : groups
+    BRANCH ||--o{ STOCKMOVEMENT : records
+    PRODUCT ||--o{ STOCKMOVEMENT : concerns
+    SUPPLIER ||--o{ PURCHASE : supplies
+    BRANCH ||--o{ PURCHASE : buys
+    PURCHASE ||--o{ PURCHASEITEM : contains
+    SUPPLIER ||--o{ SUPPLIERPAYMENT : receives
+    BRANCH ||--o{ STOCKTRANSFER : sends
+    BRANCH ||--o{ STOCKTRANSFER : receives
+    STOCKTRANSFER ||--o{ STOCKTRANSFERITEM : contains
+    CUSTOMER ||--o{ SALE : buys
+    BRANCH ||--o{ SALE : at
+    USER ||--o{ SALE : sells
+    SALE ||--o{ SALEITEM : contains
+    SALE ||--o{ PAYMENT : "paid by"
+    CUSTOMER ||--o{ LEDGERENTRY : "balance per branch"
+    BRANCH ||--o{ LEDGERENTRY : owns
+    PAYMENT ||--o{ PAYMENTALLOCATION : "split into"
+    SALE ||--o{ PAYMENTALLOCATION : "settled by"
+    SALE ||--o{ SALERETURN : "returned in"
+    BRANCH ||--o{ EXPENSE : incurs
+    EXPENSECATEGORY ||--o{ EXPENSE : groups
+    BRANCH ||--o{ CASHCLOSING : closes
+    USER ||--o{ AUDITLOG : performs
+```
+
+| Model | Purpose | Key constraints |
+|---|---|---|
+| `Category`, `Product` | Catalogue: model, unit, selling price, buying price | product code unique |
+| `Stock` | Current quantity per (branch, product) | **unique (branch, product)**; **CHECK quantity >= 0** |
+| `StockMovement` | Every change: opening, purchase, sale, transfer out/in, return, adjustment; with quantity, reason, reference | never updated or deleted |
+| `Supplier`, `Purchase`, `PurchaseItem`, `SupplierPayment` | Buying and supplier balances | |
+| `StockTransfer`, `StockTransferItem` | from_branch, to_branch, status (pending/received/rejected), sent_by, confirmed_by | from_branch != to_branch |
+| `Customer` | Shared across branches: name, phone, address | phone unique (**PENDING:** can two customers share a phone?) |
+| `Sale`, `SaleItem` | Branch, salesman, customer, invoice number, discount, total; items store price and **unit cost at time of sale** | `invoice_no` unique |
+| `Payment` | Amount and method (cash, bKash, Nagad, Rocket, bank, card); several per sale | |
+| `PaymentAllocation` | Splits one payment across several invoices | sum <= payment amount |
+| `LedgerEntry` | Customer transaction ledger: customer, **branch**, type, signed amount, reference | append-only; balance = sum per (customer, branch) |
+| `SaleReturn`, `SaleReturnItem` | Returns and exchanges, linked to the original sale | quantity <= quantity sold |
+| `ExpenseCategory`, `Expense` | Branch or Head Office expenses with payment method | |
+| `CashClosing` | Daily expected vs counted cash per branch | unique (branch, date) |
+| `AuditLog` | Who did what, when, to which record, and why | append-only |
+| `Employee` (**PENDING CONFIRMATION**) | Only if full employee records are needed | |
+
+## Shared foundations
+- A base abstract model with `created_at`, `updated_at`, `created_by`.
+- A `reversal_of` self-reference on financial records.
+- Head Office expenses: nullable branch or a flag - decide before building `Expense`.
+
+## Rules for all models
+1. `PROTECT` on foreign keys to financial data. Never `CASCADE` on money or stock.
+2. Money: `DecimalField(max_digits=12, decimal_places=2)`.
+3. Put must-never-break rules in database constraints, not only in Python.
+4. Review every migration with `python manage.py sqlmigrate <app> <number>` before using it on real data.

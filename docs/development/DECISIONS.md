@@ -1,0 +1,58 @@
+# Decisions
+
+Status words: **DECIDED** = decision made, not yet built; **PENDING** = still open. Each entry: decision, why, alternatives, status. Add new entries at the bottom; do not rewrite history (mark old ones "superseded").
+
+| ID | Decision | Status |
+|---|---|---|
+| D-01 | Python + Django, web-based | DECIDED |
+| D-02 | Modular monolith | DECIDED |
+| D-03 | Custom user model from the start | DECIDED |
+| D-04 | One head branch enforced by the database | DECIDED |
+| D-05 | `PROTECT` on branch/financial foreign keys | DECIDED |
+| D-06 | SQLite in development, PostgreSQL in production | DECIDED |
+| D-07 | Customer balance from an append-only ledger, per branch | DECIDED |
+| D-08 | Stock = `Stock` table + `StockMovement` history | DECIDED |
+| D-09 | Reversals instead of edit/delete | DECIDED |
+| D-10 | Tailwind CSS | PENDING |
+| D-11 | Environment-based configuration | DECIDED |
+| D-12 | One customer record, due split per branch | DECIDED |
+| D-13 | Receiver confirms transfers; goods "in transit" meanwhile | DECIDED |
+
+## D-01 Python + Django
+**Why:** built-in login, admin, ORM, migrations and security defaults suit a data-heavy business app; one language for everything; large community. **Alternatives:** Laravel, Node.js. Chosen by the project owner.
+
+## D-02 Modular monolith
+**Why:** one deployable unit is simple to run, debug and back up; apps keep code organised. **Alternative:** microservices - more moving parts and no benefit at this size. **Trade-off:** all modules share one database; discipline (dependency rules in `MODULE_GUIDE.md`) keeps them separate.
+
+## D-03 Custom user model
+**Why:** Django cannot cleanly switch user models after the first migration; adding `role` and `branch` later would be painful. **Trade-off:** none worth noting; it costs a few lines now. **Remember:** also provide a safe first-Owner creation, because Django's default `createsuperuser` skips validation and uses the default role.
+
+## D-04 One head branch by constraint
+**Why:** a rule that must never break belongs in the database, so no code path or admin edit can violate it. **Alternative:** a Python check only (can be bypassed). Verified in a discarded prototype: the constraint worked.
+
+## D-05 PROTECT
+**Why:** deleting a branch or user must not silently delete related records. **Trade-off:** deleting needs an explicit step; use `is_active=False` instead.
+
+## D-06 SQLite then PostgreSQL
+**Why:** SQLite needs no setup, fast for learning and early stages. PostgreSQL is the confirmed production database (safe concurrent writes, row locks, better backup tooling). **Risk:** row locking and concurrency differ between them. **Decision update:** use PostgreSQL in development from Stage 1 so stock logic is tested where it will run.
+
+## D-07 Ledger
+**Why:** a stored "due" number cannot explain itself and is easily corrupted; summing append-only lines always can be audited and reversed. **Alternative:** a balance column updated in place (rejected: silent errors). **Trade-off:** balances are computed; add indexes or a cached total later if slow.
+
+## D-08 Stock and movements
+**Why:** `Stock` answers "how many now" fast; `StockMovement` answers "why". Both change in one transaction. **Alternative:** compute stock only from movements (slower, simpler); revisit if the two ever disagree.
+
+## D-09 Reversals
+**Why:** confirmed requirement: no silent edits; keeps history for audits and disputes.
+
+## D-10 Tailwind CSS (open)
+Requirement lists it. Options: (a) add Tailwind through its standalone build step; (b) keep plain CSS. Decide before building many pages, because restyling later costs more. Record the choice here.
+
+## D-11 Environment configuration
+**Why:** the same code must run on a laptop, a VPS or several servers (`SCALABILITY.md`). Applies to database settings too; production must refuse to start if secrets are missing.
+
+## D-12 Shared customer, branch-split due
+**Why:** the same person may buy at two branches; one record avoids duplicates while each branch's due stays separate, as required.
+
+## D-13 Transfers
+**Why:** confirmation catches lost or wrong goods; "in transit" keeps the books truthful. Details are in `BUSINESS_RULES.md` (the in-transit handling is a proposal pending client agreement).

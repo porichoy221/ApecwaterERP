@@ -1,0 +1,124 @@
+# Requirements
+
+**Status columns:** *Req* = business status (CONFIRMED REQUIREMENT or PENDING CONFIRMATION). *Build* = implementation status (nothing is IMPLEMENTED yet; everything is PLANNED).
+Source: the confirmed business requirements agreed with the client. **Nothing is built yet**, so every Build cell is PLANNED (or Not planned). Items not found in that source are in "Open questions".
+
+## Branches
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| BR-01 | 1 head branch and 2 sub-branches at launch | Confirmed | PLANNED |
+| BR-02 | More branches can be added without code changes | Confirmed | PLANNED |
+| BR-03 | Each branch has separate inventory | Confirmed | PLANNED |
+| BR-04 | Owner sees all branches | Confirmed | PLANNED |
+| BR-05 | Managers access their assigned branch(es) | Confirmed | PLANNED |
+| BR-06 | Branch-to-branch stock transfer; receiver confirms before stock becomes available | Confirmed | PLANNED |
+
+## Users and permissions
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| US-01 | Roles: Owner, Manager, Accountant, Salesman | Confirmed | PLANNED |
+| US-02 | Owner and Manager have approval responsibilities | Confirmed | PLANNED |
+| US-03 | Accountant prepares/enters financial data | Confirmed | PLANNED |
+| US-04 | Manager verifies branch stock and balances | Confirmed | PLANNED |
+| US-05 | Salesmen cannot edit or cancel saved sales | Confirmed | PLANNED (no sales yet) |
+| US-06 | Sensitive operations limited to authorised users | Confirmed | PLANNED (mechanism exists: `RoleRequiredMixin`) |
+
+## Products and inventory
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| PR-01 | Products and categories; models, units, quantity variations, prices | Confirmed | PLANNED |
+| PR-02 | Branch-wise stock; opening stock entry | Confirmed | PLANNED |
+| PR-03 | Stock movement history | Confirmed | PLANNED |
+| PR-04 | Purchases increase stock, sales decrease it | Confirmed | PLANNED |
+| PR-05 | Manual adjustment needs a reason | Confirmed | PLANNED |
+| PR-06 | Prevent negative stock | Confirmed | PLANNED |
+| PR-07 | Serial number / warranty tracking | Not currently required | Not planned |
+
+## Purchases and suppliers
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| PU-01 | Supplier management, purchase records, history | Confirmed | PLANNED |
+| PU-02 | Partial supplier payments and outstanding balances | Confirmed | PLANNED |
+
+## Customers, sales, payments
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| SA-01 | Shared customer database across branches; phone + address; search by phone | Confirmed | PLANNED |
+| SA-02 | Unique invoice numbers | Confirmed | PLANNED (`Branch.code` exists to help build them) |
+| SA-03 | Sale records branch, salesman, customer, items, quantities, prices, discounts | Confirmed | PLANNED |
+| SA-04 | Customer purchase history | Confirmed | PLANNED |
+| SA-05 | Stock validated before a sale completes | Confirmed | PLANNED |
+| SA-06 | Two-copy receipt, printed only when requested | Confirmed | PLANNED |
+| PA-01 | Methods: Cash, bKash, Nagad, Rocket, Bank, Card | Confirmed | PLANNED |
+| PA-02 | Several payment methods in one sale | Confirmed | PLANNED |
+| PA-03 | Partial payments; customer due and advance | Confirmed | PLANNED |
+| PA-04 | One payment allocated across several invoices | Confirmed | PLANNED |
+| PA-05 | Advance applied to future purchases | Confirmed | PLANNED |
+| PA-06 | Each branch keeps its own customer due | Confirmed | PLANNED |
+| PA-07 | Old branch dues payable only at the branch that owns the due | Confirmed | PLANNED |
+| PA-08 | Proper transaction ledger | Confirmed | PLANNED |
+
+## Returns and exchanges
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| RE-01 | Customer returns; product exchanges | Confirmed | PLANNED |
+| RE-02 | Returned products automatically return to stock | Confirmed | PLANNED |
+| RE-03 | Dearer replacement: customer pays the difference | Confirmed | PLANNED |
+| RE-04 | Correct financial and inventory records | Confirmed | PLANNED |
+
+## Expenses and accounting
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| EX-01 | Expense categories: rent, salary/bonus, utilities, transport, marketing, supplies, maintenance, misc | Confirmed | PLANNED |
+| EX-02 | Each expense: amount, category, date, branch, payment method, description | Confirmed | PLANNED |
+| EX-03 | Branch expenses and Head Office expenses | Confirmed | PLANNED |
+| EX-04 | Gross profit, net profit | Confirmed | PLANNED |
+| EX-05 | Daily cash closing | Confirmed | PLANNED |
+| EX-06 | Employee salary payments | Confirmed | PLANNED |
+| EX-07 | Balance Sheet | Deferred | Not planned for MVP |
+| EX-08 | VAT | Confirmed in scope; **rates/workflow PENDING CONFIRMATION** | PLANNED |
+
+## Reports
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| RP-01 | Owner: consolidated and per-branch reports | Confirmed | PLANNED |
+| RP-02 | Sales, purchases, inventory, transfers, customer dues/advances, expenses, payment methods, gross/net profit, salary payments, cash closing, returns/exchanges | Confirmed | PLANNED |
+| RP-03 | Daily, monthly, yearly | Confirmed | PLANNED |
+
+## Security and reliability
+| ID | Requirement | Req | Build |
+|---|---|---|---|
+| SE-01 | Audit log for important actions | Confirmed | PLANNED |
+| SE-02 | No silent edit/delete of financial records; reversals need a reason | Confirmed | PLANNED |
+| SE-03 | Automated daily backups; tested restore | Confirmed | PLANNED |
+| SE-04 | Secure login and role permissions | Confirmed | PLANNED |
+| SE-05 | Owner remote access | Confirmed | PLANNED (needs deployment) |
+
+## Non-functional
+| ID | Requirement | Build |
+|---|---|---|
+| NF-01 | Modular monolith, readable code, tests | PLANNED |
+| NF-02 | Environment-based configuration, no hardcoded paths/IPs/credentials | PLANNED |
+| NF-03 | PostgreSQL in production | PLANNED |
+| NF-04 | Tailwind CSS, responsive UI | PLANNED |
+
+## Design points to settle before coding
+| # | Point | Why it matters |
+|---|---|---|
+| C-1 | "Managers access assigned branches" (plural): one branch per user, or several? | A single `User.branch` field cannot express several. Decide before the first migration; changing later is costly. |
+| C-2 | PostgreSQL in production | Use PostgreSQL in development too, so stock locking behaves as in production (`DECISIONS.md` D-06). |
+| C-3 | Tailwind CSS vs plain CSS | Decide before building many pages (`DECISIONS.md` D-10). |
+| C-4 | Django's default `createsuperuser` skips model validation and gives the default role | Provide a safe way to create the first Owner (`PERMISSIONS.md`). Found while prototyping Stage 1. |
+| C-5 | `DEBUG` and `SECRET_KEY` fallbacks | Production must fail to start if they are missing (`SECURITY_GUIDE.md`). |
+
+## Open questions for the client (PENDING CONFIRMATION)
+1. **VAT:** registered? rate(s)? which items? invoice format and BIN? (accountant)
+2. **Cost method for profit:** average cost, latest purchase price, or FIFO?
+3. **Discounts:** per line, per invoice, or both? Any limit by role?
+4. **Payment allocation:** automatic oldest-invoice-first, or chosen by the user?
+5. **Exchange where the new item is cheaper:** refund cash, or credit as advance?
+6. **Returns:** always back to sellable stock, or is a "damaged" outcome needed? Which branch receives the stock?
+7. **Employees:** full employee records and payroll, or only salary expense entries?
+8. **Cash closing:** is opening cash the previous day's counted cash? Who signs it off?
+9. **Manager scope:** one branch or several?
+10. **Launch date:** not recorded anywhere; the roadmap uses relative weeks until it is fixed.

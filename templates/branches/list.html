@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Branches - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1>Branches</h1>
+  <table>
+    <thead><tr><th>Name</th><th>Code</th><th>Type</th><th>Phone</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for b in branches %}
+      <tr><td>{{ b.name }}</td><td>{{ b.code }}</td>
+          <td>{% if b.is_head %}Head branch{% else %}Sub-branch{% endif %}</td>
+          <td>{{ b.phone|default:"-" }}</td>
+          <td>{% if b.is_active %}Active{% else %}Inactive{% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="5">No branches yet. Add one in the admin panel.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

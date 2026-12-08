@@ -1,0 +1,102 @@
+# Business Rules
+
+All rules below are **PLANNED**. Nothing is built yet. Each is tagged:
+**[C]** = confirmed requirement. **[P]** = my proposed default, **PENDING CONFIRMATION** by the client.
+Build these rules in `services.py` files (see `CODING_STANDARDS.md`) and cover each with a test.
+
+## 1. Money and numbers
+- **[P]** Store money as `DecimalField(max_digits=12, decimal_places=2)`. Never `float`, which causes rounding errors.
+- **[P]** Currency is BDT (taka). Display format with Bangladeshi grouping (1,25,000) is a display concern only.
+- **[P]** Every record stores the date-time with timezone (Django `USE_TZ` on; zone `Asia/Dhaka`).
+
+## 2. Branch and stock
+1. **[C]** Stock is kept per branch and product. A sale at branch A only reduces branch A's stock.
+2. **[C]** Stock never changes silently: every change is a *stock movement* record with a type and reason.
+3. **[C]** Stock cannot go below zero. A sale or transfer-out that would do so is rejected.
+4. **[C]** Manual stock adjustment requires a written reason and an authorised user.
+5. **[C]** Opening stock is entered once per branch and product as a movement of type "opening".
+
+## 3. Stock transfer
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: Sender creates transfer
+    Pending --> Received: Receiving branch confirms
+    Pending --> Rejected: Receiver rejects / sender cancels
+    Received --> [*]
+    Rejected --> [*]
+```
+- **[C]** A transfer is not a sale: no income, no receipt, no customer.
+- **[C]** Receiving branch must confirm before the goods enter its *available* stock.
+- **[P]** When the sender creates the transfer, the sender's stock goes down immediately and the goods are "in transit" (so they are neither lost nor sellable). On rejection, they return to the sender.
+- **[P]** Only a user of the receiving branch (Manager) or the Owner can confirm.
+
+## 4. Sale
+```mermaid
+flowchart TD
+    A[Salesman picks branch customer and items] --> B{Stock enough at this branch?}
+    B -- no --> X[Reject the sale]
+    B -- yes --> C[Apply discounts and compute total]
+    C --> D[Record payments, one or more methods]
+    D --> E[Unpaid part becomes customer due at this branch]
+    E --> F[Save sale: invoice number, stock out, ledger lines]
+    F --> G{Customer asks for receipt?}
+    G -- yes --> H[Print two copies]
+    G -- no --> I[Done]
+```
+1. **[C]** A sale records branch, salesman, customer, items, quantities, prices, discounts.
+2. **[C]** Stock is validated before saving. Saving and stock deduction happen in **one database transaction**: both succeed or neither does.
+3. **[C]** Invoice numbers are unique. **[P]** Format: `<branch code>-<running number>`, for example `HB-000142`. `Branch.code` (a planned field) is used for this.
+4. **[C]** The receipt is optional and never blocks saving. Two copies: customer and shop.
+5. **[C]** A saved sale cannot be edited or cancelled by a salesman. Corrections use a *reversal* (section 9).
+6. **[P]** The unit cost of each item at the time of sale is copied onto the sale line, so later price changes never alter old profit.
+
+## 5. Payments and the customer ledger
+- **[C]** Methods: Cash, bKash, Nagad, Rocket, Bank, Card. One sale can use several methods.
+- **[C]** Each branch keeps its own balance for a customer; the customer record itself is shared.
+- **[C]** Old dues can only be paid at the branch where the due exists.
+- **[P]** Balance = sum of ledger lines for (customer, branch). Sale = **+amount** (customer owes more). Payment or advance = **-amount**. Positive means **due**, negative means **advance**.
+
+Worked example (customer X at branch A):
+| Event | Ledger line | Balance after |
+|---|---|---|
+| Existing due | +5,000 | 5,000 due |
+| New purchase | +3,000 | 8,000 due |
+| Customer pays | -2,000 | 6,000 due |
+| Advance payment | -10,000 | 4,000 advance |
+
+- **[C]** One payment can be allocated across several invoices. **[P]** Default: oldest invoice first, unless the user chooses.
+- **[C]** An advance is applied automatically to the next purchase.
+- **[C]** Ledger lines are never edited or deleted; mistakes are reversed with a new line.
+
+## 6. Returns and exchanges
+- **[C]** Returned goods go back into stock automatically (a stock movement of type "return").
+- **[C]** In an exchange, if the replacement costs more, the customer pays the difference.
+- **[P]** A return creates a negative ledger line (reduces due, or creates advance, or is refunded - see open question 5/6 in `REQUIREMENTS.md`).
+- **[P]** A return must reference the original sale and cannot exceed the quantity sold.
+
+## 7. Purchases and suppliers
+- **[C]** A purchase increases the buying branch's stock and creates a supplier payable.
+- **[C]** Supplier payments may be partial; the supplier's outstanding balance is the sum of purchases minus payments.
+
+## 8. Expenses, profit, cash closing
+- **[C]** Expense fields: amount, category, date, branch (or Head Office), payment method, description.
+- **[P]** Gross profit = net sales (after discounts and returns) - cost of goods sold.
+- **[P]** Net profit = gross profit - expenses in the period.
+- **PENDING CONFIRMATION:** how cost of goods sold is calculated (average, latest or FIFO).
+- **[C]** Daily cash closing per branch. **[P]** Expected cash = opening cash + cash received from customers - cash expenses - cash paid to suppliers - cash refunds. The manager enters the counted cash; the difference is recorded, not hidden.
+- **[C]** Salary payments are expenses in the salary category.
+- **PENDING CONFIRMATION:** VAT on sales and purchases.
+
+## 9. Corrections, deletion and audit
+- **[C]** Financial records (sales, payments, ledger lines, stock movements, expenses) are never silently edited or deleted.
+- **[C]** Corrections are **reversals**: a new record that cancels the old one, with a mandatory reason, by an authorised user (Owner or Manager).
+- **[C]** Every important action is written to the audit log (see `../security/AUDIT_LOGGING.md`).
+
+## 10. Rules to enforce from the very first stage (PLANNED)
+| Rule | Where it should live |
+|---|---|
+| Only one head branch | database partial unique constraint on `Branch.is_head` |
+| Branch names and codes unique | `unique=True` |
+| Every non-owner user must have a branch | model `clean()` **and** a custom superuser command (Django's default `createsuperuser` skips `clean()`) |
+| A branch with users cannot be deleted | `on_delete=PROTECT` on `User.branch` |
+| Owner sees all branches, a manager only their own | branch filter in every queryset |

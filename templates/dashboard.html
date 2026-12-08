@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="panel">
+  <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
+  <p>You are signed in as <span class="tag">{{ user.get_role_display }}</span>
+  {% if user.branch %}at <strong>{{ user.branch }}</strong>.{% else %}with access to all branches.{% endif %}</p>
+  {% if branch_count is not None %}<p>Active branches: <strong>{{ branch_count }}</strong></p>{% endif %}
+  <p>Inventory, sales and reports will appear here as we build the next stages.</p>
+</div>
+{% endblock %}

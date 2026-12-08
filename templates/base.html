@@ -1,0 +1,21 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Apec Water{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <nav class="topbar">
+    <span class="brand">Apec Water</span>
+    <a href="{% url 'dashboard' %}">Dashboard</a>
+    {% if user.role == 'owner' or user.role == 'manager' %}<a href="{% url 'branch_list' %}">Branches</a>{% endif %}
+    <span>{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }}{% if user.branch %}, {{ user.branch }}{% endif %})</span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike" type="submit">Log out</button></form>
+  </nav>
+  {% endif %}
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
