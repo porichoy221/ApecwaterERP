@@ -2,7 +2,10 @@
 {% block title %}Profit report - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
-  <h1 class="page-title">Profit report</h1>
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Profit report</h1>
+    {% if report %}{% include '_print_buttons.html' %}{% endif %}
+  </div>
   {% include 'reports/_filters.html' %}
   {% if report %}
   <div class="grid gap-6 md:grid-cols-2">

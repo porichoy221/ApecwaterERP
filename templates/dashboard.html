@@ -1,10 +1,60 @@
 {% extends 'base.html' %}
+{% load ui %}
+{% block title %}Dashboard - Apec Water{% endblock %}
 {% block content %}
-<div class="panel">
-  <h1 class="page-title">Welcome, {{ user.get_full_name|default:user.username }}</h1>
-  <p class="mb-2">You are signed in as <span class="tag">{{ user.get_role_display }}</span>
-  {% if user.branch %}at <strong>{{ user.branch }}</strong>.{% else %}with access to all branches.{% endif %}</p>
-  {% if branch_count is not None %}<p class="mb-2">Active branches: <strong>{{ branch_count }}</strong></p>{% endif %}
-  <p class="text-slate-600">Inventory, sales and reports will appear here as we build the next stages.</p>
+<div class="page-header">
+  <div>
+    <h1 class="page-title mb-0">Dashboard</h1>
+    <p class="page-sub">Today, {{ today|date:"d M Y" }}{% if own_only %}: your own sales and money{% endif %}.</p>
+  </div>
+  <span class="chip-neutral">{% if user.branch %}{% icon "store" %} {{ user.branch }}{% else %}{% icon "layers" %} All branches ({{ branch_count }}){% endif %}</span>
+</div>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="kpi">
+    <p class="kpi-label">Sales today (after returns)</p>
+    <p class="kpi-value" {% if net_sales < 0 %}data-negative="true"{% endif %}>BDT {{ net_sales|money }}</p>
+    <p class="kpi-foot">{{ invoices }} invoice{{ invoices|pluralize }} · <a href="{% url 'reports_sales' %}">Sales report</a></p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Money received today</p>
+    <p class="kpi-value" {% if money_in < 0 %}data-negative="true"{% endif %}>BDT {{ money_in|money }}</p>
+    <p class="kpi-foot">All methods, less refunds</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Customer dues</p>
+    <p class="kpi-value">BDT {{ dues|money }}</p>
+    <p class="kpi-foot">Unpaid on invoices · <a href="{% url 'customers_list' %}">Customers</a></p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Transfers to receive</p>
+    <p class="kpi-value">{{ to_receive }}</p>
+    <p class="kpi-foot">In transit to your branches · <a href="{% url 'transfers_list' %}">Transfers</a></p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><h2 class="text-base">Recent sales</h2><p class="text-sm text-ink-600">The last 8 invoices{% if own_only %} you made{% endif %}.</p></div>
+    {% if user.can_sell %}<a class="btn-primary no-print" href="{% url 'sales_create' %}">New sale</a>{% endif %}
+  </div>
+  {% if recent_sales %}
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Invoice</th><th>Date</th><th>Branch</th><th>Customer</th><th>Status</th><th class="num">Total</th><th class="num">Due</th></tr></thead>
+    <tbody>
+    {% for s in recent_sales %}
+      <tr><td><a class="font-semibold" href="{% url 'sales_detail' s.pk %}">{{ s.invoice_no }}</a></td>
+        <td class="whitespace-nowrap">{{ s.created_at|date:"d M Y H:i" }}</td><td>{{ s.branch }}</td>
+        <td>{% if s.customer %}{{ s.customer.name }}{% else %}<span class="text-ink-600">Walk-in</span>{% endif %}</td>
+        <td>{% chip s|pay_status %}</td>
+        <td class="num">BDT {{ s.total|money }}</td><td class="num">BDT {{ s.due|money }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty-icon">{% icon "receipt-text" %}</span><p class="font-semibold">No sales yet</p><p class="text-sm text-ink-600">Sales appear here as soon as they are saved.</p></div>
+  {% endif %}
 </div>
 {% endblock %}

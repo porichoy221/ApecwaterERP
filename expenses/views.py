@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
+from common.printing import PrintAllMixin
 from accounts.models import User
 from accounts.permissions import RoleRequiredMixin
 from . import services
@@ -14,7 +15,7 @@ from .forms import CashClosingForm, EmployeeForm, ExpenseForm, ReasonForm
 from .models import CashClosing, Employee, Expense
 
 
-class ExpenseListView(RoleRequiredMixin, ListView):
+class ExpenseListView(RoleRequiredMixin, PrintAllMixin, ListView):
     allowed_roles = User.EXPENSE_ROLES
     template_name = 'expenses/list.html'
     context_object_name = 'expenses'

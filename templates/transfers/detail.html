@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block title %}Transfer #{{ transfer.pk }} - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
   <div class="mb-3 flex flex-wrap items-center gap-3">
-    <h1 class="page-title mb-0 mr-auto">Transfer #{{ transfer.pk }} <span class="tag{% if transfer.is_pending %} bg-amber-100 text-amber-800{% endif %}">{{ transfer.get_status_display }}</span></h1>
+    <h1 class="page-title mb-0 mr-auto">Transfer #{{ transfer.pk }} {% chip transfer.get_status_display %}</h1>
     {% if can_decide %}
       <a class="btn-primary" href="{% url 'transfers_receive' transfer.pk %}">Receive</a>
       <a class="btn" href="{% url 'transfers_reject' transfer.pk %}">Reject</a>

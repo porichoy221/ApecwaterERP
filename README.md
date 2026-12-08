@@ -72,7 +72,7 @@ classes in a template or in `tailwind/input.css`.
     deploy/        server files: Gunicorn/Nginx/systemd config, backup, restore and restore-drill scripts
     templates/     HTML pages (templates/<app>/<page>.html)
     tailwind/      Tailwind source file (input.css); the build writes static/css/app.css
-    static/        built CSS (do not edit app.css by hand)
+    static/        built CSS (do not edit app.css by hand), shell.js, icons (Lucide, ISC) and the Inter font (OFL)
     docs/          requirements, architecture, security, development, deployment
     CLAUDE.md      working rules for AI assistants and developers (read first)
 

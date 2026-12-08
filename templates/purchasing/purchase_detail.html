@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block title %}Purchase #{{ purchase.pk }} - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
   <div class="mb-3 flex flex-wrap items-center gap-3">
-    <h1 class="page-title mb-0 mr-auto">Purchase #{{ purchase.pk }}{% if purchase.is_reversed %} <span class="tag-muted">Reversed</span>{% endif %}</h1>
+    <h1 class="page-title mb-0 mr-auto">Purchase #{{ purchase.pk }}{% if purchase.is_reversed %} {% chip "Reversed" %}{% endif %}</h1>
     {% if can_reverse %}<a class="btn" href="{% url 'purchasing_purchase_reverse' purchase.pk %}">Reverse</a>{% endif %}
   </div>
   <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">

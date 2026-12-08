@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block title %}Invoice {{ sale.invoice_no }} - Apec Water{% if returns %}
 <div class="panel">
   <h2 class="mb-2 font-semibold">Returns</h2>
   <ul class="text-sm">
   {% for r in returns %}
-    <li><a class="font-mono" href="{% url 'sales_return_detail' r.pk %}">{{ r.number }}</a> {{ r.created_at|date:"d M Y" }}: {% for i in r.items.all %}{{ i.quantity|floatformat:"-2" }} {{ i.sale_item.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}, value {{ r.credit_total }} <span class="tag{% if r.is_pending %} bg-amber-100 text-amber-800{% endif %}">{{ r.get_status_display }}</span></li>
+    <li><a class="font-mono" href="{% url 'sales_return_detail' r.pk %}">{{ r.number }}</a> {{ r.created_at|date:"d M Y" }}: {% for i in r.items.all %}{{ i.quantity|floatformat:"-2" }} {{ i.sale_item.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}, value {{ r.credit_total }} {% chip r.get_status_display %}</li>
   {% endfor %}
   </ul>
 </div>
@@ -14,7 +15,7 @@
 <div class="panel">
   <div class="mb-3 flex flex-wrap items-start gap-3">
     <div class="mr-auto">
-      <h1 class="page-title mb-1">Invoice <span class="font-mono">{{ sale.invoice_no }}</span>{% if reversal %} <span class="tag-muted">Reversed</span>{% endif %}</h1>
+      <h1 class="page-title mb-1">Invoice <span class="font-mono">{{ sale.invoice_no }}</span>{% if reversal %} {% chip "Reversed" %}{% endif %}</h1>
       {% if reversal %}<p class="text-sm text-red-700">Reversed by {{ reversal.decided_by }} on {{ reversal.decided_at|date:"d M Y" }}: {{ reversal.note }} (<a href="{% url 'sales_return_detail' reversal.pk %}">{{ reversal.number }}</a>)</p>{% endif %}
       <p class="text-sm text-slate-600">{{ sale.branch }} &middot; {{ sale.created_at|date:"d M Y H:i" }} &middot; Salesman: {{ sale.salesman }}</p>
     </div>

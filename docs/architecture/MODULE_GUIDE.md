@@ -17,7 +17,7 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 | `expenses` | ExpenseCategory, Employee, Expense, ExpenseReversal, CashClosing; `services.create_expense()`, `reverse_expense()`, `close_cash()`, `cash_preview()` (D-26) | branches, accounts, common, sales and purchasing (cash read for closing) |
 | `reports` | Read-only reports, no tables: `services.sales_report()`, `money_received()`, `expenses_by_category()`, `profit_report()`; sales and profit pages (D-27); `data_fingerprint` command for the restore drill (Stage 11) | sales, expenses, branches, accounts |
 | `audit` | AuditLog (append-only); `services.record()` (the only writer); login signals; audit log page (Stage 10, D-28) | accounts, branches |
-| `dashboard` | The home page (reads only; no tables) | any |
+| `dashboard` | The home page with today's KPI cards and recent sales, the top-bar search (`/search/`: invoices, customers, products), and the `ui` template tags (icons, menu, status chips, `money`). Reads only; no tables | sales, reports, transfers, inventory, customers |
 
 `accounts` and `branches` reference each other (user -> branch); keep the dependency one-way in models: `accounts` may import `branches`, never the reverse. `branches` views may use `accounts.permissions` (`DECISIONS.md` D-15).
 

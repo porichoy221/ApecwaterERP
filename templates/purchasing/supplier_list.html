@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block title %}Suppliers - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
@@ -17,7 +18,7 @@
     {% for s in suppliers %}
       <tr><td><a href="{% url 'purchasing_supplier' s.pk %}">{{ s.name }}</a></td><td>{{ s.phone|default:"-" }}</td>
           <td class="num {% if s.balance > 0 %}font-semibold text-red-700{% endif %}">{{ s.balance }}</td>
-          <td>{% if s.is_active %}<span class="tag">Active</span>{% else %}<span class="tag-muted">Inactive</span>{% endif %}</td></tr>
+          <td>{% if s.is_active %}{% chip "Active" %}{% else %}<span class="tag-muted">Inactive</span>{% endif %}</td></tr>
     {% empty %}
       <tr><td colspan="4">No suppliers yet.</td></tr>
     {% endfor %}

@@ -168,3 +168,12 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 
 **PENDING CONFIRMATION from the owner:** hosting provider and server size, domain name, the off-server backup place, the retention period, and whether a failed backup should send a notification.
 
+## D-30 New look from the owner's UI reference, search and printing
+**Decision (2026-12-08, owner's request with 4 reference screenshots):**
+- **Layout:** a left sidebar with icons (collapses to an icon rail, becomes a drawer on phones), a top bar with the search box (Ctrl K), the user's branch ("All branches" for the owner) and a user menu. Colours, Inter font, cards, KPI cards, tables and status chips follow the reference. Icons are Lucide SVG files (ISC licence, `static/icons/`), the font is Inter (SIL Open Font Licence), both copied as files: no new Python or JavaScript package, no CDN.
+- **Branch switcher:** the reference shows one. It is **not built**: users already see only their own branches, and an owner filters by branch on each list and report. It shows the branch as a label. (PENDING CONFIRMATION if a real switcher is wanted.)
+- **Status chips** always show a word and an icon next to the colour. The tone comes from one table in `dashboard/templatetags/ui.py`.
+- **Dashboard:** today's sales after returns, money received, customer dues on invoices, transfers waiting to be received, and the last 8 invoices. A salesman sees only his own sales and money (like Reports, D-27).
+- **Search** (`/search/`): invoices (only from branches the user can see; an exact invoice number opens it), customers, products.
+- **Printing:** a Print button on reports, sales, returns, expenses, the customer page (with a printer link per invoice) and the audit log. The printout hides the menu, buttons and filters and adds "Printed <date> by <user>"; reports also print the branch and dates used. "Print all N" opens a long list with every row (`?print=1`, `common/printing.PrintAllMixin`) and starts printing.
+

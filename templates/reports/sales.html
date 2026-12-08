@@ -2,7 +2,10 @@
 {% block title %}Sales report - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
-  <h1 class="page-title">{% if own_only %}My sales{% else %}Sales report{% endif %}</h1>
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">{% if own_only %}My sales{% else %}Sales report{% endif %}</h1>
+    {% if report %}{% include '_print_buttons.html' %}{% endif %}
+  </div>
   {% with show_group=True %}{% include 'reports/_filters.html' %}{% endwith %}
   {% if report %}
   <div class="overflow-x-auto">

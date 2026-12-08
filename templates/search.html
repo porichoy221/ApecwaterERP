@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Search - Apec Water{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1 class="page-title mb-0">Search</h1>
+  <p class="page-sub">{% if search_query %}Results for “{{ search_query }}”. At most 10 of each kind are shown.{% else %}Type an invoice number, a customer name or phone, or a product code or name in the box at the top.{% endif %}</p>
+</div></div>
+{% if search_query %}
+<div class="grid gap-6 xl:grid-cols-2">
+  <div class="card xl:col-span-2">
+    <div class="card-head"><h2 class="text-base">Invoices</h2></div>
+    {% if sales %}<div class="overflow-x-auto"><table class="data-table">
+      <thead><tr><th>Invoice</th><th>Date</th><th>Branch</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead>
+      <tbody>{% for s in sales %}<tr><td><a class="font-semibold" href="{% url 'sales_detail' s.pk %}">{{ s.invoice_no }}</a></td>
+        <td>{{ s.created_at|date:"d M Y" }}</td><td>{{ s.branch }}</td><td>{{ s.customer.name|default:"Walk-in" }}</td>
+        <td>{% chip s|pay_status %}</td><td class="num">BDT {{ s.total|money }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="card-body text-ink-600">No invoices match.</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2 class="text-base">Customers</h2></div>
+    {% if customers %}<ul class="divide-y divide-line">{% for c in customers %}
+      <li class="px-5 py-3"><a class="font-semibold" href="{% url 'sales_customer_account' c.pk %}">{{ c.name }}</a> <span class="text-ink-600">{{ c.phone }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="card-body text-ink-600">No customers match.</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2 class="text-base">Products</h2></div>
+    {% if products %}<ul class="divide-y divide-line">{% for p in products %}
+      <li class="px-5 py-3"><a class="font-semibold" href="{% url 'inventory_stock' %}?q={{ p.code|urlencode }}">{{ p.name }}</a> <span class="font-mono text-ink-600">{{ p.code }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="card-body text-ink-600">No products match.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

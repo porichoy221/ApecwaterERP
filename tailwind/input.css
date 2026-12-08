@@ -1,5 +1,5 @@
 /*
-  Tailwind CSS source file (docs/development/DECISIONS.md D-10).
+  Tailwind CSS source file (docs/development/DECISIONS.md D-10, D-30 for the look).
 
   This is NOT the file the browser loads. The Tailwind build reads this file
   and every template, keeps only the classes we actually use, and writes the
@@ -7,46 +7,195 @@
 
   Rebuild after changing templates (see README.md, "Styling"):
       tailwindcss -i tailwind/input.css -o static/css/app.css --minify
+
+  Colours, sizes and components follow the owner's UI reference
+  (sidebar, top bar with search and branch, status chips, KPI cards, tables).
 */
 @import "tailwindcss";
 
-/* Look for class names in our templates and Python form widgets. */
+/* Look for class names in our templates and Python code. */
 @source "../templates";
 @source "../**/forms.py";
 @source "../**/views.py";
+@source "../**/templatetags/*.py";
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
 
 @theme {
-  --color-brand: #0b6e8a;
-  --color-brand-dark: #084f63;
-  --color-brand-light: #e2f1f6;
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --color-brand: #0b6e99;
+  --color-brand-600: #0b6e99;
+  --color-brand-700: #095a7d;
+  --color-brand-dark: #095a7d;
+  --color-brand-50: #e8f4f9;
+  --color-brand-light: #e8f4f9;
+  --color-ink-900: #0f172a;
+  --color-ink-600: #475569;
+  --color-ink-500: #64748b;
+  --color-surface: #ffffff;
+  --color-canvas: #f5f7fa;
+  --color-line: #e2e8f0;
+  --color-success: #15803d;
+  --color-success-50: #f0fdf4;
+  --color-warning: #b45309;
+  --color-warning-50: #fffbeb;
+  --color-danger: #b91c1c;
+  --color-danger-50: #fef2f2;
+  --color-info: #1d4ed8;
+  --color-info-50: #eff6ff;
+  --color-transit: #6d28d9;
+  --color-transit-50: #f5f3ff;
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --shadow-menu: 0 8px 24px rgb(15 23 42 / 0.16);
+}
+
+:root {
+  --header-h: 3.5rem;
+  --sidebar-w: 0px;
+}
+@media (min-width: 768px) { :root { --sidebar-w: 4rem; } }
+@media (min-width: 1280px) {
+  :root { --sidebar-w: 16rem; }
+  html[data-sidebar="collapsed"] { --sidebar-w: 4rem; }
 }
 
 /* Plain form fields rendered by Django ({{ form.field }}) get a clean look
    without adding classes in Python. */
 @layer base {
+  html { font-family: var(--font-sans); font-feature-settings: "cv11", "ss03"; }
+  body { @apply bg-canvas text-sm text-ink-900 antialiased; }
+  h1, h2, h3 { @apply font-semibold text-ink-900; }
+  :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
   input[type=text], input[type=password], input[type=number], input[type=search],
-  input[type=email], input[type=date], select, textarea {
-    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900
-           focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30;
+  input[type=email], input[type=date], input[type=tel], input:not([type]), select, textarea {
+    @apply min-h-10 w-full rounded-lg border border-ink-500/60 bg-surface px-3 py-2 text-sm text-ink-900
+           placeholder:text-ink-500 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25;
   }
-  input[type=checkbox] { @apply h-4 w-4 accent-brand; }
-  a { @apply text-brand hover:underline; }
-  label { @apply mb-1 block text-sm font-semibold text-slate-700; }
+  input[type=checkbox], input[type=radio] { @apply h-4 w-4 accent-brand-600; }
+  a { @apply text-brand-700 underline-offset-2 hover:underline; }
+  label { @apply mb-1 block text-sm font-medium text-ink-900; }
+  summary { list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  .icon { @apply h-5 w-5 shrink-0; }
 }
 
-/* A few reusable building blocks, so every page looks the same and templates
-   stay short. Use them like: <a class="btn-primary">, <div class="panel">. */
 @layer components {
-  .panel { @apply mb-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm; }
-  .page-title { @apply mb-4 text-2xl font-bold text-slate-800; }
-  .btn { @apply inline-block cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline; }
-  .btn-primary { @apply inline-block cursor-pointer rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark hover:no-underline; }
-  .tag { @apply inline-block rounded-full bg-brand-light px-2 py-0.5 text-xs font-medium text-brand-dark; }
-  .tag-muted { @apply inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600; }
-  .data-table { @apply w-full border-collapse text-left text-sm; }
-  .data-table th { @apply border-b border-slate-200 px-3 py-2 font-semibold text-slate-500; }
-  .data-table td { @apply border-b border-slate-100 px-3 py-2; }
-  .num { @apply text-right tabular-nums; }
-  .errorlist { @apply my-1 list-none p-0 text-sm text-red-700; }
-  .help { @apply mt-1 text-xs text-slate-500; }
+  /* ---------- buttons ---------- */
+  .btn { @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-900 transition-colors hover:bg-canvas hover:no-underline; }
+  .btn-primary { @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 hover:no-underline; }
+  .btn-danger { @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-danger/40 bg-surface px-4 py-2 text-sm font-medium text-danger hover:bg-danger-50 hover:no-underline; }
+  .btn .icon, .btn-primary .icon, .btn-danger .icon { @apply h-4 w-4; }
+  .icon-btn { @apply inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-ink-600 transition-colors hover:bg-canvas hover:text-ink-900; }
+
+  /* ---------- app shell: top bar ---------- */
+  .app-header { @apply sticky top-0 z-30 border-b border-line bg-surface; }
+  .topbar { @apply relative flex h-14 items-center gap-2 px-3 md:gap-3 md:px-4; }
+  .brand { @apply flex items-center gap-2.5 rounded-lg pr-2 text-ink-900 hover:no-underline; }
+  .brand-mark { @apply flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white; }
+  .search { @apply absolute inset-x-0 top-full hidden items-center gap-2 border-b border-line bg-surface p-3 md:static md:flex md:max-w-xl md:flex-1 md:border-0 md:bg-transparent md:p-0; }
+  html[data-search="open"] .search { @apply flex; }
+  .search-field { @apply relative w-full; }
+  .search-field input { @apply pl-10; }
+  .search-field .icon { @apply pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500; }
+  kbd { @apply hidden whitespace-nowrap rounded border border-line bg-canvas px-1.5 py-0.5 font-sans text-xs text-ink-600 lg:inline-block; }
+  .branch-btn { @apply flex min-h-10 max-w-[11rem] items-center gap-2 rounded-lg border border-brand-600 bg-brand-50 px-3 text-brand-700 md:max-w-[16rem]; }
+  .avatar { @apply flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white; }
+  .menu { @apply absolute right-0 z-40 mt-2 min-w-56 rounded-card border border-line bg-surface p-1.5 shadow-menu; }
+  .menu-item { @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink-900 hover:bg-canvas hover:no-underline; }
+
+  /* ---------- app shell: sidebar ---------- */
+  .app-body { @apply block md:grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+  .app-main { @apply mx-auto w-full max-w-[1600px] min-w-0 px-4 py-6 md:px-6 lg:px-8; }
+  .sidebar { @apply fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col border-r border-line bg-surface; visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+  html[data-drawer="open"] .sidebar { @apply translate-x-0; visibility: visible; transition: transform .2s ease, visibility 0s; }
+  .drawer-overlay { @apply fixed inset-0 z-40 hidden bg-ink-900/40; }
+  html[data-drawer="open"] .drawer-overlay { @apply block; }
+  @media (min-width: 768px) {
+    .sidebar { @apply z-20 translate-x-0; position: sticky; top: var(--header-h); height: calc(100dvh - var(--header-h)); width: var(--sidebar-w); visibility: visible; transition: none; }
+    .drawer-overlay { display: none !important; }
+  }
+  .nav-link { @apply relative flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink-600 transition-colors hover:bg-canvas hover:text-ink-900 hover:no-underline; }
+  .nav-link[aria-current="page"] { @apply bg-brand-50 text-brand-700; }
+  .nav-link[aria-current="page"]::before { content: ""; @apply absolute -left-2 top-2 bottom-2 w-[3px] rounded-r bg-brand-600; }
+  .nav-children { @apply mt-1 ml-5 space-y-1 border-l border-line pl-2; }
+  @media (min-width: 768px) and (max-width: 1279.98px) {
+    .sidebar .rail-hide { @apply sr-only; }
+    .sidebar .nav-link { @apply justify-center px-0; }
+    .sidebar .nav-children { @apply ml-0 border-0 pl-0; }
+  }
+  @media (min-width: 1280px) {
+    html[data-sidebar="collapsed"] .sidebar .rail-hide { @apply sr-only; }
+    html[data-sidebar="collapsed"] .sidebar .nav-link { @apply justify-center px-0; }
+    html[data-sidebar="collapsed"] .sidebar .nav-children { @apply ml-0 border-0 pl-0; }
+  }
+
+  /* ---------- page parts ---------- */
+  .page-header { @apply mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3; }
+  .page-title { @apply mb-4 text-2xl font-semibold text-ink-900; }
+  .page-sub { @apply mt-1 max-w-prose text-sm text-ink-600; }
+  .panel { @apply mb-6 rounded-card border border-line bg-surface p-5 shadow-card; }
+  .card { @apply rounded-card border border-line bg-surface shadow-card; }
+  .card-head { @apply flex items-start justify-between gap-4 border-b border-line px-5 py-4; }
+  .card-body { @apply p-5; }
+  .kpi { @apply rounded-card border border-line bg-surface p-4 shadow-card; }
+  .kpi-label { @apply text-sm text-ink-600; }
+  .kpi-value { @apply mt-1 text-2xl font-semibold tabular-nums text-ink-900; }
+  .kpi-value[data-negative="true"] { @apply text-danger; }
+  .kpi-foot { @apply mt-3 text-xs text-ink-600; }
+  .empty { @apply flex flex-col items-center px-6 py-10 text-center; }
+  .empty-icon { @apply mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700; }
+
+  /* ---------- status chips (colour is never the only signal: text + icon) ---------- */
+  .chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium; }
+  .chip .icon { @apply h-3.5 w-3.5; }
+  .chip-neutral, .tag-muted { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-canvas px-2 py-0.5 text-xs font-medium text-ink-600 ring-1 ring-line ring-inset; }
+  .chip-info, .tag { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info; }
+  .chip-success { @apply bg-success-50 text-success; }
+  .chip-warning { @apply bg-warning-50 text-warning; }
+  .chip-danger { @apply bg-danger-50 text-danger; }
+  .chip-transit { @apply bg-transit-50 text-transit; }
+  .chip-void { @apply bg-canvas text-ink-600 line-through ring-1 ring-line ring-inset; }
+
+  /* ---------- tables ---------- */
+  .table-wrap { @apply overflow-x-auto rounded-card border border-line bg-surface; }
+  .data-table { @apply w-full border-separate border-spacing-0 text-left text-sm; }
+  .data-table th { @apply whitespace-nowrap border-b border-line bg-canvas px-4 py-3 text-xs font-semibold text-ink-600; }
+  .data-table td { @apply border-b border-line px-4 py-3 align-top text-ink-900; }
+  .data-table tbody tr:hover td { @apply bg-brand-50; }
+  .data-table tfoot td { @apply border-b-0 bg-canvas font-semibold; }
+  .num { @apply whitespace-nowrap text-right tabular-nums; }
+  .errorlist { @apply my-1 list-none p-0 text-sm font-medium text-danger; }
+  .help { @apply mt-1 text-xs text-ink-600; }
+
+  /* ---------- toasts (Django messages) ---------- */
+  .toast { @apply mb-4 flex items-start gap-3 rounded-card border border-line bg-surface p-3 text-sm shadow-card; }
+  .toast[data-tone="success"] > .icon { @apply text-success; }
+  .toast[data-tone="error"] > .icon { @apply text-danger; }
+  .toast[data-tone="info"] > .icon, .toast[data-tone="warning"] > .icon { @apply text-info; }
+
+  /* ---------- confirmation dialog ---------- */
+  dialog.modal { @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-0 text-ink-900 shadow-menu; }
+  dialog.modal::backdrop { background: rgb(15 23 42 / 0.45); }
+}
+
+/* Only the page content is printed: no menu, top bar, buttons or filters. */
+.print-only { display: none; }
+@media print {
+  .app-header, .sidebar, .drawer-overlay, .no-print, .toast, form.filters, .pager { display: none !important; }
+  .print-only { display: block !important; }
+  .app-body { display: block !important; }
+  .app-main { max-width: none; padding: 0; }
+  body { background: #fff; font-size: 11px; }
+  .panel, .card, .kpi, .table-wrap { box-shadow: none; border-color: #cbd5e1; }
+  .data-table th, .data-table td { padding: 4px 6px; }
+  .data-table thead { display: table-header-group; }
+  .data-table tr { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
 }

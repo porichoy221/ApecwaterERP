@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block title %}Return {{ ret.number }} - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
   <div class="mb-3 flex flex-wrap items-center gap-3">
-    <h1 class="page-title mb-0 mr-auto">Return <span class="font-mono">{{ ret.number }}</span> <span class="tag{% if ret.is_pending %} bg-amber-100 text-amber-800{% endif %}">{{ ret.get_status_display }}</span></h1>
+    <h1 class="page-title mb-0 mr-auto">Return <span class="font-mono">{{ ret.number }}</span> {% chip ret.get_status_display %}</h1>
     {% if ret.status == 'approved' %}
       <a class="btn-primary" href="{% url 'sales_return_receipt' ret.pk 'customer' %}" target="_blank">Print customer receipt</a>
       <a class="btn" href="{% url 'sales_return_receipt' ret.pk 'office' %}" target="_blank">Print office copy</a>
