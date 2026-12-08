@@ -2,6 +2,15 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 5: customers, sales, invoices, dues and advances
+- **New app `customers`** (migration `customers/0001`): shared `Customer`, phone normalised and unique; list with search by phone or name; new/edit forms.
+- **New app `sales`** (migration `sales/0001`): `Sale`, `SaleItem`, `InvoiceCounter`, `CustomerPayment`, `PaymentAllocation`, `CustomerLedgerEntry` (append-only). The planned `payments` app is merged into `sales` (D-23). `PaymentMethod` moved to `common/choices.py`.
+- **`sales/services.py`:** `create_sale()` saves the invoice, its lines, stock out, the ledger line, the payments and their allocations in one transaction. Invoice numbers come from a locked counter per branch (`HB-000001`). Discounts are per item and per invoice, percent or amount (D-22). The minimum price is checked (D-18). Free items (D-20). Cost = latest purchase price (D-21). VAT is included in prices. Walk-in sales must be paid in full.
+- `receive_payment()` pays the oldest unpaid invoices at that branch first; anything left is an advance, used automatically on the next sale at that branch. Each branch has its own balance; old dues are paid only at their own branch.
+- **Pages:** Sales (list with due, new sale with up to 8 items and 3 payment methods, invoice). Customers (list/search, new/edit, account with balances per branch, invoices and ledger, receive payment). Menu: Sales, Customers.
+- `User.SALES_ROLES`, `User.PAYMENT_ROLES`, `user.can_sell`, `user.can_receive_payment`. `seed_demo_customers` (development only).
+- 46 new tests (195 in total) pass on PostgreSQL 16, including the ledger worked example from BUSINESS_RULES, two sales of the last unit at the same moment, and two simultaneous sales getting different invoice numbers.
+
 ## 2026-12-08 - Stage 4: stock transfers with receiver confirmation
 - **New app `transfers`** (migration `transfers/0001`; `inventory/0004` adds movement type `transfer_return`): `StockTransfer` (pending, received, rejected, cancelled) and `StockTransferItem`.
 - **`transfers/services.py`:** `send_transfer()` takes the goods out of the sender at once (in transit). `receive_transfer()` (receiving branch) adds them to the receiver. `reject_transfer()` (receiving branch) and `cancel_transfer()` (sending branch) need a reason and return the goods to the sender. The transfer row is locked, so it is decided only once. Stock moves only through `change_stock()`.

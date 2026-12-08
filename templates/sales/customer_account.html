@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}{{ customer.name }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-2 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">{{ customer.name }}{% if not customer.is_active %} <span class="tag-muted">Inactive</span>{% endif %}</h1>
+    {% if user.can_receive_payment %}<a class="btn" href="{% url 'customers_edit' customer.pk %}">Edit</a>
+      <a class="btn" href="{% url 'sales_receive_payment' customer.pk %}">Receive payment</a>{% endif %}
+    {% if user.can_sell %}<a class="btn-primary" href="{% url 'sales_create' %}?phone={{ customer.phone|urlencode }}">New sale</a>{% endif %}
+  </div>
+  <p class="text-sm text-slate-600"><span class="font-mono">{{ customer.phone }}</span> {{ customer.address }}</p>
+  <table class="data-table mt-4 max-w-lg">
+    <thead><tr><th>Branch</th><th class="num">Balance (BDT)</th></tr></thead>
+    <tbody>
+    {% for branch, balance in balances %}
+      <tr><td>{{ branch }}</td>
+          <td class="num">{% if balance > 0 %}<span class="font-semibold text-red-700">{{ balance }} due</span>{% elif balance < 0 %}<span class="font-semibold text-emerald-700">{{ balance|floatformat:2|cut:"-" }} advance</span>{% else %}0.00{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="mt-2 text-xs text-slate-500">Each branch keeps its own balance. An old due can only be paid at its own branch.</p>
+</div>
+<div class="panel">
+  <h2 class="mb-3 text-lg font-semibold">Invoices</h2>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Invoice</th><th>Date</th><th>Branch</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
+    <tbody>
+    {% for s in sales %}
+      <tr><td><a class="font-mono" href="{% url 'sales_detail' s.pk %}">{{ s.invoice_no }}</a></td><td>{{ s.created_at|date:"d M Y" }}</td>
+          <td>{{ s.branch }}</td><td class="num">{{ s.total }}</td><td class="num">{{ s.paid }}</td>
+          <td class="num {% if s.due > 0 %}font-semibold text-red-700{% endif %}">{{ s.due }}</td></tr>
+    {% empty %}<tr><td colspan="6">No purchases yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<div class="panel">
+  <h2 class="mb-3 text-lg font-semibold">Ledger</h2>
+  <p class="mb-3 text-sm text-slate-600">Sales add to what the customer owes; payments subtract. Lines are never edited.</p>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>When</th><th>Branch</th><th>Type</th><th>Record</th><th class="num">Amount</th><th>By</th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr><td class="whitespace-nowrap">{{ e.created_at|date:"d M Y H:i" }}</td><td>{{ e.branch }}</td>
+          <td><span class="tag">{{ e.get_entry_type_display }}</span></td>
+          <td>{% if e.sale %}<a class="font-mono" href="{% url 'sales_detail' e.sale_id %}">{{ e.sale.invoice_no }}</a>{% else %}{{ e.payment.get_method_display }}{% if e.payment.note %}: {{ e.payment.note }}{% endif %}{% endif %}</td>
+          <td class="num font-semibold {% if e.amount < 0 %}text-emerald-700{% else %}text-red-700{% endif %}">{% if e.amount > 0 %}+{% endif %}{{ e.amount }}</td>
+          <td>{{ e.created_by }}</td></tr>
+    {% empty %}<tr><td colspan="6">Nothing yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

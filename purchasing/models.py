@@ -21,17 +21,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 
-
-class PaymentMethod(models.TextChoices):
-    """Ways money is paid (REQUIREMENTS.md PA-01). Customer payments in
-    Stage 5 use the same list."""
-
-    CASH = 'cash', 'Cash'
-    BKASH = 'bkash', 'bKash'
-    NAGAD = 'nagad', 'Nagad'
-    ROCKET = 'rocket', 'Rocket'
-    BANK = 'bank', 'Bank'
-    CARD = 'card', 'Card'
+from common.choices import PaymentMethod  # the shared list; see common/choices.py
 
 
 class BranchScopedQuerySet(models.QuerySet):

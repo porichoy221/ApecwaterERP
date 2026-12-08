@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Customers - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Customers</h1>
+    {% if user.can_receive_payment %}<a class="btn-primary" href="{% url 'customers_create' %}{% if request.GET.q %}?phone={{ request.GET.q|urlencode }}{% endif %}">New customer</a>{% endif %}
+  </div>
+  <form method="get" class="mb-4 flex gap-2">
+    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Phone number or name" class="max-w-sm" autofocus>
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th></th></tr></thead>
+    <tbody>
+    {% for c in customers %}
+      <tr><td><a href="{% url 'sales_customer_account' c.pk %}">{{ c.name }}</a>{% if not c.is_active %} <span class="tag-muted">Inactive</span>{% endif %}</td>
+          <td class="font-mono">{{ c.phone }}</td><td>{{ c.address|default:"-"|truncatechars:60 }}</td>
+          <td>{% if user.can_sell %}<a href="{% url 'sales_create' %}?phone={{ c.phone|urlencode }}">New sale</a>{% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="4">No customers found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

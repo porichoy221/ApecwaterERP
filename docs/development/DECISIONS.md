@@ -20,9 +20,12 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 | D-14 | Home page in its own `dashboard` app; branch scoping through queryset methods | IMPLEMENTED |
 | D-15 | Dependency rule: foundation *models* never import business modules; any app's *views* may use `accounts.permissions` | DECIDED |
 | D-16 | Manager may have several branches: main `branch` + `extra_branches` | IMPLEMENTED |
-| D-18 | Fixed minimum price per product | IMPLEMENTED (field); sale check PLANNED |
+| D-18 | Fixed minimum price per product | IMPLEMENTED (field and sale check) |
 | D-19 | Supplier balance is company-wide | IMPLEMENTED (Stage 3) |
-| D-20 | Free items are a sale line with a 100% line discount | DECIDED (Stage 5) |
+| D-20 | Free items are a sale line with a 100% line discount | IMPLEMENTED (Stage 5) |
+| D-21 | VAT included in prices; cost = latest purchase price | IMPLEMENTED (Stage 5) |
+| D-22 | Discounts per item and per invoice, percent or fixed amount | IMPLEMENTED (Stage 5) |
+| D-23 | Sales, customer payments and the customer ledger live in one `sales` app | IMPLEMENTED (Stage 5) |
 | D-17 | Decimal stock quantities (whole numbers enforced for countable units); one `change_stock()` service is the only way to change stock | IMPLEMENTED |
 
 ## D-01 Python + Django
@@ -84,3 +87,12 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 
 ## D-20 Free items
 **Decision (owner, 2026-12-08), to build in Stage 5:** any salesman may give an item free; no reason; no separate report. **Design:** a normal sale line at the normal unit price with a line discount equal to the line amount (line total 0), marked `is_free`. Stock goes down through `change_stock()` like any sale. The receipt prints the price, the discount and "Free". The minimum-price rule (D-18) checks the price before discount, so a free line never breaks it; a discounted (not free) line must stay at or above the minimum. **Why not a 0 price:** the receipt must show the item's value, and reports can still show the value given away. **Open:** the general discount rules (question 3) still need answers before Stage 5.
+
+## D-21 VAT and cost method
+**Decision (owner, 2026-12-08):** VAT is included in product prices; invoices show no separate VAT line (they say "VAT included"). The cost of an item sold is the **latest purchase price**: the unit cost of the most recent purchase of that product, company-wide, ignoring reversed purchases; if it was never purchased, the product's reference buying price. The cost is copied onto `SaleItem.unit_cost` when the sale is saved, so later purchases never change old profit. **Alternatives:** average cost, FIFO (not chosen).
+
+## D-22 Discounts
+**Decision (owner, 2026-12-08):** a discount can be given on an item and on the whole invoice ("both"), and each can be a percentage or a fixed taka amount ("both"; this second reading was stated back to the owner and not corrected). Only the resulting taka amount is stored (`SaleItem.line_discount`, `Sale.invoice_discount`). The minimum price (D-18) is checked on each item after its discount, and on the total after the invoice discount; free items (D-20) are exempt. **Open:** any limit by role (none for now).
+
+## D-23 One `sales` app for sales, customer payments and ledger
+**Decision (Stage 5):** `MODULE_GUIDE.md` planned separate `sales` and `payments` apps, but `PaymentAllocation` points to `Sale` and the sale service creates payments, so the two would import each other. They are one app, `sales`. Customers stay in their own app (`customers`, no money). The shared list of payment methods moved to `common/choices.py` so purchasing and sales both use it. Walk-in sales (no customer) are allowed only when paid in full.

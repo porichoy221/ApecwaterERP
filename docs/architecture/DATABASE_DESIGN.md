@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Everything else under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Customer and sales models are IMPLEMENTED (Stage 5, migrations `customers/0001`, `sales/0001`). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -98,6 +98,21 @@ Supplier balance = sum of `SupplierLedgerEntry.amount` for the supplier over **a
 
 All foreign keys `PROTECT`. Status changes only through `transfers.services` (row locked). In-transit stock = items of pending transfers.
 
+## Customer and sales models (IMPLEMENTED, Stage 5, apps `customers` and `sales`)
+Money fields `Decimal(12,2)`; all foreign keys `PROTECT`; every `sales` table except `InvoiceCounter` is append-only.
+
+| Model | Fields | Database rules |
+|---|---|---|
+| `Customer` (shared) | name, phone (normalised digits), address, is_active, created_at | phone unique |
+| `InvoiceCounter` | branch (one-to-one), last_number | locked with `select_for_update` per sale |
+| `Sale` | branch, invoice_no, customer (null = walk-in), salesman, subtotal, line_discount_total, invoice_discount, total, note, created_at | invoice_no unique; total >= 0; discounts >= 0; total = subtotal - line discounts - invoice discount |
+| `SaleItem` | sale, product, quantity, unit_price, line_discount, line_total, is_free, unit_cost | quantity > 0; money >= 0; free line total = 0; one line per product |
+| `CustomerPayment` | branch, customer (null only with a walk-in sale), sale (if taken with a sale), amount, method, note, received_by, created_at | amount > 0; customer or sale required |
+| `PaymentAllocation` | IMPLEMENTED, see above | |
+| `CustomerLedgerEntry` | customer, branch, entry_type (sale/payment), amount, sale or payment, created_by, created_at | sale > 0 and links its sale; payment < 0 and links its payment |
+
+Balance for (customer, branch) = sum of `CustomerLedgerEntry.amount` (positive due, negative advance). Due of an invoice = total - its allocations. Advance = unallocated part of payments.
+
 ## Business models
 
 ```mermaid
@@ -135,11 +150,11 @@ erDiagram
 | `Category`, `Product`, `Stock`, `StockMovement` | IMPLEMENTED, see above | |
 | `Supplier`, `Purchase`, `PurchaseItem`, `SupplierPayment`, `SupplierLedgerEntry` | IMPLEMENTED, see above | |
 | `StockTransfer`, `StockTransferItem` | IMPLEMENTED, see above | |
-| `Customer` | Shared across branches: name, phone, address | phone unique (**PENDING:** can two customers share a phone?) |
-| `Sale`, `SaleItem` | Branch, salesman, customer, invoice number, discount, total; items store price, line discount, `is_free` (D-20) and **unit cost at time of sale** | `invoice_no` unique; line price >= product minimum price (D-18) |
-| `Payment` | Amount and method (cash, bKash, Nagad, Rocket, bank, card); several per sale | |
-| `PaymentAllocation` | Splits one payment across several invoices | sum <= payment amount |
-| `LedgerEntry` | Customer transaction ledger: customer, **branch**, type, signed amount, reference | append-only; balance = sum per (customer, branch) |
+| `Customer` | IMPLEMENTED, see above | |
+| `Sale`, `SaleItem` | IMPLEMENTED, see above | |
+| `Payment` | IMPLEMENTED as `CustomerPayment`, see above | |
+| `PaymentAllocation` | IMPLEMENTED, see above | |
+| `LedgerEntry` | IMPLEMENTED as `CustomerLedgerEntry`, see above | |
 | `SaleReturn`, `SaleReturnItem` | Returns and exchanges, linked to the original sale | quantity <= quantity sold |
 | `ExpenseCategory`, `Expense` | Branch or Head Office expenses with payment method | |
 | `CashClosing` | Daily expected vs counted cash per branch | unique (branch, date) |
