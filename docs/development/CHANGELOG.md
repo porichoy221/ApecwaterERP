@@ -4,6 +4,7 @@ Newest first. Add an entry with every change.
 
 ## 2026-12-08 - Stage 1 preparation, step 5: automated testing (CI)
 - `.github/workflows/tests.yml` (new): GitHub Actions runs `check`, a missing-migrations check and all tests on PostgreSQL 16 for every push and pull request.
+- `.gitignore` hardened: secrets (`.env*` except `.env.example`, keys, certificates, credential files), databases, backups, SQL dumps, CSV/Excel exports, uploads, logs. History scanned before the first push: no `.env` or real secret was ever committed (only the old dev fallback key and the documented demo password).
 
 ## 2026-12-08 - Stage 1 preparation, step 4: cleanups and doc fixes
 - New `dashboard` app: the home page moved out of `branches` (`DECISIONS.md` D-14). URLs unchanged: `/` dashboard, `/branches/` branch list.

@@ -21,6 +21,9 @@ Running `DJANGO_DEBUG=0 python manage.py check --deploy` on a default Django pro
 - Password reset by e-mail needs an e-mail backend configured; do not assume it works.
 - Audit log and backups: `AUDIT_LOGGING.md`, `BACKUP_AND_RECOVERY.md`.
 
+## Keeping secrets out of Git
+`.gitignore` blocks `.env` files, keys, certificates, database files, backups, dumps and data exports. Before `git add`, run `git status` and check nothing secret is listed; `git check-ignore -v <file>` shows whether a file is ignored. If a secret is ever pushed, change it immediately (deleting the commit is not enough).
+
 ## Production checklist
 1. `DJANGO_DEBUG=0`, random secret key, exact `DJANGO_ALLOWED_HOSTS`.
 2. HTTPS only, with secure cookies and HSTS.
