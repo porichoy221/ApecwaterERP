@@ -10,6 +10,8 @@ python manage.py test branches.tests.SomeClass.test_name # one test
 ```
 Tests need PostgreSQL and a database user with permission to create databases (`CREATEDB`), because Django creates and deletes a temporary test database each run.
 
+**Automatic testing (CI):** `.github/workflows/tests.yml` runs `check`, a missing-migrations check and the full test suite on PostgreSQL 16 for every push and pull request on GitHub. A red X next to a commit means something failed; open it to see which test.
+
 Django builds a temporary empty database per run, so tests never touch real or demo data. Run tests against PostgreSQL (the production database); row-locking and concurrency behave differently on SQLite.
 
 ## Stage 1 tests (all IMPLEMENTED)

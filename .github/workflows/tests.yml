@@ -1,0 +1,56 @@
+# Runs the test suite on every push and pull request, using PostgreSQL
+# (the same database as production). A red X on GitHub means a test failed.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: apec
+          POSTGRES_PASSWORD: apec-ci-only
+          POSTGRES_DB: apec_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U apec"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Test-only values. They are not secrets and never used in production.
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: ci-only-not-a-real-secret
+      DB_NAME: apec_ci
+      DB_USER: apec
+      DB_PASSWORD: apec-ci-only
+      DB_HOST: localhost
+      DB_PORT: "5432"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Check for missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run tests
+        run: python manage.py test

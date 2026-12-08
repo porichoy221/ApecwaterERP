@@ -2,6 +2,9 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 1 preparation, step 5: automated testing (CI)
+- `.github/workflows/tests.yml` (new): GitHub Actions runs `check`, a missing-migrations check and all tests on PostgreSQL 16 for every push and pull request.
+
 ## 2026-12-08 - Stage 1 preparation, step 4: cleanups and doc fixes
 - New `dashboard` app: the home page moved out of `branches` (`DECISIONS.md` D-14). URLs unchanged: `/` dashboard, `/branches/` branch list.
 - `Branch.objects.visible_to(user)`: the branch filter is written once and reused.
