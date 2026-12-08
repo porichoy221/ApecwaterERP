@@ -17,8 +17,8 @@
         <td class="whitespace-nowrap">{{ m.created_at|date:"d M Y H:i" }}</td>
         <td>{{ m.branch }}</td><td><span class="font-mono">{{ m.product.code }}</span> {{ m.product.name }}</td>
         <td><span class="tag">{{ m.get_movement_type_display }}</span></td>
-        <td class="num font-semibold {% if m.quantity_change < 0 %}text-red-700{% else %}text-emerald-700{% endif %}">{% if m.quantity_change > 0 %}+{% endif %}{{ m.quantity_change }}</td>
-        <td class="num">{{ m.quantity_after }}</td>
+        <td class="num font-semibold {% if m.quantity_change < 0 %}text-red-700{% else %}text-emerald-700{% endif %}">{% if m.quantity_change > 0 %}+{% endif %}{{ m.quantity_change|floatformat:"-2" }}</td>
+        <td class="num">{{ m.quantity_after|floatformat:"-2" }}</td>
         <td>{{ m.created_by }}</td><td class="text-slate-600">{{ m.reason|default:"-" }}</td>
       </tr>
     {% empty %}

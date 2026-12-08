@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 
 from branches.models import Branch
@@ -14,7 +16,7 @@ class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = ['code', 'name', 'category', 'model_name', 'unit',
-                  'buying_price', 'selling_price', 'is_active']
+                  'buying_price', 'selling_price', 'min_price', 'is_active']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -23,6 +25,13 @@ class ProductForm(forms.ModelForm):
         current = self.instance.category_id if self.instance.pk else None
         self.fields['category'].queryset = Category.objects.filter(is_active=True) | \
             Category.objects.filter(pk=current)
+
+    def clean(self):
+        cleaned = super().clean()
+        selling, minimum = cleaned.get('selling_price'), cleaned.get('min_price')
+        if selling is not None and minimum is not None and minimum > selling:
+            self.add_error('min_price', 'The minimum price cannot be higher than the selling price.')
+        return cleaned
 
 
 class StockChangeForm(forms.Form):
@@ -41,7 +50,8 @@ class StockChangeForm(forms.Form):
 
 
 class OpeningStockForm(StockChangeForm):
-    quantity = forms.IntegerField(min_value=1, help_text="Units the branch has today.")
+    quantity = forms.DecimalField(min_value=Decimal('0.01'), max_digits=12, decimal_places=2,
+                                  help_text="What the branch has today. Decimals only for metre/litre products.")
     note = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 2}),
                            help_text="Optional, e.g. 'counted on 1 Jan'.")
 
@@ -49,7 +59,8 @@ class OpeningStockForm(StockChangeForm):
 class AdjustmentForm(StockChangeForm):
     ADD, REMOVE = 'add', 'remove'
     direction = forms.ChoiceField(choices=[(ADD, 'Add to stock'), (REMOVE, 'Remove from stock')])
-    quantity = forms.IntegerField(min_value=1)
+    quantity = forms.DecimalField(min_value=Decimal('0.01'), max_digits=12, decimal_places=2,
+                                  help_text="Decimals only for metre/litre products.")
     reason = forms.CharField(widget=forms.Textarea(attrs={'rows': 3}),
                              help_text="Required. Say what happened, e.g. 'damaged in storage'.")
 

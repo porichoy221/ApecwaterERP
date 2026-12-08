@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migration `inventory/0001`). Everything else under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -47,8 +47,9 @@ erDiagram
 | `name` | CharField(150) | |
 | `category` | FK Category | `PROTECT` |
 | `model_name` | CharField(60) | optional manufacturer model |
-| `unit` | choices | pcs, set, box, pkt, roll |
+| `unit` | choices | pcs, set, box, pkt, roll (whole numbers); m (metre), l (litre) (decimals allowed) |
 | `buying_price`, `selling_price` | Decimal(12,2) | CHECK >= 0; buying price is a reference only (real costs come from purchases) |
+| `min_price` | Decimal(12,2) | required; CHECK >= 0 and <= `selling_price`; sales may not go below it (D-18) |
 | `is_active` | Boolean | deactivate instead of deleting |
 | `created_at`, `updated_at` | DateTime | automatic |
 
@@ -56,7 +57,7 @@ erDiagram
 | Field | Type | Notes |
 |---|---|---|
 | `branch`, `product` | FK | `PROTECT`; **unique together** (`one_stock_row_per_branch_product`) |
-| `quantity` | Integer | **CHECK >= 0** (`stock_quantity_not_negative`); whole units (D-17) |
+| `quantity` | Decimal(12,2) | **CHECK >= 0** (`stock_quantity_not_negative`); whole numbers except metre/litre (D-17) |
 | `updated_at` | DateTime | automatic |
 
 Changed **only** by `inventory.services.change_stock()`.
@@ -66,8 +67,8 @@ Changed **only** by `inventory.services.change_stock()`.
 |---|---|---|
 | `branch`, `product` | FK | `PROTECT` |
 | `movement_type` | choices | opening, adjustment (used now); purchase, transfer_out, transfer_in, sale, return (later stages) |
-| `quantity_change` | Integer | + in / - out; CHECK != 0 |
-| `quantity_after` | Integer | stock right after; CHECK >= 0 |
+| `quantity_change` | Decimal(12,2) | + in / - out; CHECK != 0 |
+| `quantity_after` | Decimal(12,2) | stock right after; CHECK >= 0 |
 | `reason` | Text | CHECK not empty for adjustments |
 | `created_by` | FK User | `PROTECT` |
 | `created_at` | DateTime | automatic; index (branch, product, created_at) |

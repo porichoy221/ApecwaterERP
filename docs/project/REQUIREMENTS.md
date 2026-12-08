@@ -26,7 +26,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Products and inventory
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| PR-01 | Products and categories; models, units, quantity variations, prices | Confirmed | IMPLEMENTED (code, model, unit, prices; tested). "Quantity variations" (e.g. 5 L vs 20 L) are separate products for now: PENDING CONFIRMATION |
+| PR-01 | Products and categories; models, units, quantity variations, prices | Confirmed | IMPLEMENTED (code, model, unit incl. metre/litre, buying/selling/minimum prices; tested). "Quantity variations" (e.g. 5 L vs 20 L) are separate products for now: PENDING CONFIRMATION |
 | PR-02 | Branch-wise stock; opening stock entry | Confirmed | IMPLEMENTED (once per branch and product; tested) |
 | PR-03 | Stock movement history | Confirmed | IMPLEMENTED (append-only `StockMovement`, history page; tested) |
 | PR-04 | Purchases increase stock, sales decrease it | Confirmed | PLANNED (Stages 3 and 5; they will call `change_stock()`) |
@@ -127,5 +127,6 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 8. **Cash closing:** is opening cash the previous day's counted cash? Who signs it off?
 9. ~~**Manager scope:** one branch or several?~~ **Answered 2026-12-08: several** (D-16).
 10. **Launch date:** not recorded anywhere; the roadmap uses relative weeks until it is fixed.
-11. **Quantities:** is anything sold by metre or litre (would need decimal quantities, `DECISIONS.md` D-17)? "Quantity variations" in PR-01: separate products (current), or variants of one product?
-12. **Who sees buying prices:** currently Owner and Manager only.
+11. **Quantities:** Resolved 2026-12-08: pipes by the metre, tanks in litres; decimal quantities added (D-17). Still open: is a tank *sold* by the litre, or sold as one piece whose size is in litres? "Quantity variations" in PR-01: separate products (current), or variants of one product?
+12. **Who sees buying prices:** Resolved 2026-12-08: everyone.
+13. **Minimum price** (D-18): may an Owner or Manager override it on one sale?

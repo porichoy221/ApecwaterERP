@@ -18,7 +18,7 @@
     {% for row in rows %}
       <tr>
         <td>{{ row.branch }}</td><td class="font-mono">{{ row.product.code }}</td><td>{{ row.product.name }}</td>
-        <td class="num {% if row.quantity == 0 %}text-red-700 font-semibold{% endif %}">{{ row.quantity }}</td>
+        <td class="num {% if row.quantity == 0 %}text-red-700 font-semibold{% endif %}">{{ row.quantity|floatformat:"-2" }}</td>
         <td>{{ row.product.get_unit_display }}</td>
         <td><a href="{% url 'inventory_movements' %}?branch={{ row.branch_id }}&product={{ row.product_id }}">History</a></td>
       </tr>

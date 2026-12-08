@@ -2,6 +2,14 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 2: owner's answers applied
+- **Decimal quantities** (migration `inventory/0002`): pipes are sold by the metre and some items by the litre, so `Stock.quantity`, `StockMovement.quantity_change` and `quantity_after` are now `Decimal(12,2)`. New units Metre and Litre. `services.clean_quantity()` keeps pieces, sets, boxes, packets and rolls whole numbers, refuses more than 2 decimals and refuses `float`.
+- **Minimum price** on every product (`Product.min_price`, required). Database CHECKs: >= 0 and not above the selling price. Sales (Stage 5) will refuse to sell below it. Existing products got 0 in the migration; set real values.
+- **Everyone sees buying, selling and minimum prices** (owner decision; before: buying price hidden from Salesmen and Accountants).
+- Accountants stay view-only for stock (owner confirmed).
+- `seed_demo_inventory`: minimum prices and a pipe sold by the metre.
+- 9 new tests; 82 tests pass on PostgreSQL 16.
+
 ## 2026-12-08 - Stage 2: products and inventory
 - **Tailwind CSS v4 added** (D-10 now IMPLEMENTED). Source `tailwind/input.css`; the built `static/css/app.css` is committed so servers and CI need no build tool. Build command in `README.md` ("Styling"). Stage 1 pages restyled; flash messages shown on every page.
 - **New app `inventory`** (migration `inventory/0001`): `Category`, `Product` (shared by all branches, no branch field), `Stock` (one row per branch and product) and `StockMovement` (append-only history).

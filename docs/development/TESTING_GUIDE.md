@@ -1,6 +1,6 @@
 # Testing Guide
 
-**Status:** 73 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py` and `inventory/tests/` (models, services, views).
+**Status:** 82 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py` and `inventory/tests/` (models, services, views).
 
 ## Commands
 ```
@@ -44,6 +44,9 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Each role on each page (200/403/login) | permissions |
 | A salesman sees only own branch stock, even with `?branch=` of another | branch isolation |
 | Forms show friendly errors; product prices saved as exact Decimals | UI and money |
+| Pipe stock changes by 2.5 / 12.75 metres; half a piece, 3 decimals and `float` are refused | decimal quantities |
+| Minimum price required, not above selling price (form and database) | D-18 |
+| Every role sees buying, selling and minimum price | owner decision |
 
 ## What to test in every later stage
 | Kind | Example |

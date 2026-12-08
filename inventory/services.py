@@ -12,6 +12,8 @@ one door, the safety checks below can never be skipped:
 4. it always writes a `StockMovement` saying who, what and why.
 """
 
+from decimal import Decimal, InvalidOperation
+
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 
@@ -24,6 +26,25 @@ class StockError(Exception):
 
 class InsufficientStock(StockError):
     """Taking out more than the branch has."""
+
+
+def clean_quantity(product, quantity):
+    """Turn `quantity` into an exact Decimal with at most 2 decimals, and
+    make sure pieces, sets, boxes... are whole numbers. Metres and litres
+    may have decimals (Product.allows_fractions)."""
+    if isinstance(quantity, float):
+        raise StockError('Quantities must be exact numbers (Decimal or int), never float.')
+    try:
+        quantity = Decimal(quantity)
+    except (InvalidOperation, TypeError):
+        raise StockError(f'{quantity!r} is not a valid quantity.')
+    if quantity != quantity.quantize(Decimal('0.01')):
+        raise StockError('Quantities can have at most 2 decimal places.')
+    if not product.allows_fractions and quantity != quantity.to_integral_value():
+        raise StockError(
+            f'{product.code} is counted in whole units ({product.get_unit_display()}); '
+            f'{quantity} is not a whole number.')
+    return quantity
 
 
 def check_can_change_stock(user, branch):
@@ -41,6 +62,7 @@ def change_stock(*, branch, product, change, movement_type, user, reason=''):
     Raises `InsufficientStock` if the result would be below zero; in that
     case nothing at all is saved.
     """
+    change = clean_quantity(product, change)
     if change == 0:
         raise StockError('The quantity cannot be zero.')
 
@@ -70,6 +92,7 @@ def enter_opening_stock(*, user, branch, product, quantity, note=''):
     """Record the stock a branch already has when it starts using the system.
     Allowed once per branch and product (the database enforces it too)."""
     check_can_change_stock(user, branch)
+    quantity = clean_quantity(product, quantity)
     if quantity <= 0:
         raise StockError('Opening quantity must be more than zero.')
     if not product.is_active:

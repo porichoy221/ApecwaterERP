@@ -27,12 +27,17 @@ class StockConstraintTests(TestCase):
     def test_database_rejects_negative_price(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Product.objects.create(code='X', name='X', category=self.category,
-                                   selling_price=Decimal('-1.00'))
+                                   selling_price=Decimal('-1.00'), min_price=Decimal('-2.00'))
+
+    def test_database_rejects_min_price_above_selling_price(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Product.objects.create(code='X', name='X', category=self.category,
+                                   selling_price=Decimal('100.00'), min_price=Decimal('100.01'))
 
     def test_product_code_is_unique(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Product.objects.create(code='F-01', name='Copy', category=self.category,
-                                   selling_price=Decimal('1.00'))
+                                   selling_price=Decimal('1.00'), min_price=Decimal('1.00'))
 
     def test_category_with_products_cannot_be_deleted(self):
         with self.assertRaises(ProtectedError):

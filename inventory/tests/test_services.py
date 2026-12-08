@@ -1,6 +1,7 @@
 """The business rules of inventory, tested through the service functions."""
 
 import threading
+from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied
 from django.db import connection
@@ -54,6 +55,36 @@ class ChangeStockTests(TestCase):
         self.assertEqual(quantity(self.sb1, self.product), 0)
         with self.assertRaises(services.InsufficientStock):
             services.change_stock(branch=self.sb1, product=self.product, change=-1,
+                                  movement_type=StockMovement.Type.SALE, user=self.owner)
+
+    def test_pipe_can_change_by_part_metres(self):
+        services.change_stock(branch=self.hb, product=self.pipe, change=Decimal('100'),
+                              movement_type=StockMovement.Type.PURCHASE, user=self.owner)
+        m = services.change_stock(branch=self.hb, product=self.pipe, change=Decimal('-12.75'),
+                                  movement_type=StockMovement.Type.SALE, user=self.owner)
+        self.assertEqual(m.quantity_after, Decimal('87.25'))
+
+    def test_pieces_must_be_whole_numbers(self):
+        with self.assertRaises(services.StockError):
+            services.change_stock(branch=self.hb, product=self.product, change=Decimal('1.5'),
+                                  movement_type=StockMovement.Type.PURCHASE, user=self.owner)
+        self.assertFalse(StockMovement.objects.exists())
+
+    def test_more_than_two_decimals_rejected(self):
+        with self.assertRaises(services.StockError):
+            services.change_stock(branch=self.hb, product=self.pipe, change=Decimal('1.005'),
+                                  movement_type=StockMovement.Type.PURCHASE, user=self.owner)
+
+    def test_float_quantity_rejected(self):
+        with self.assertRaises(services.StockError):
+            services.change_stock(branch=self.hb, product=self.pipe, change=1.5,
+                                  movement_type=StockMovement.Type.PURCHASE, user=self.owner)
+
+    def test_removing_part_metres_beyond_stock_rejected(self):
+        services.change_stock(branch=self.hb, product=self.pipe, change=Decimal('3.00'),
+                              movement_type=StockMovement.Type.PURCHASE, user=self.owner)
+        with self.assertRaises(services.InsufficientStock):
+            services.change_stock(branch=self.hb, product=self.pipe, change=Decimal('-3.01'),
                                   movement_type=StockMovement.Type.SALE, user=self.owner)
 
     def test_zero_change_is_rejected(self):
