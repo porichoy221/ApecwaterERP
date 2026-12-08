@@ -100,6 +100,7 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Another branch and an unknown copy name get 404 | permissions |
 | Free items, the received methods, paid and due are shown | D-20, SA-06 |
 | Money split: part from an advance, part of today's payment kept for older dues or advance | PA-04, PA-05 |
+| Due-payment receipt (`PaymentReceiptTests`): invoices paid, advance kept, balance; both copies; other branch, unknown copy and payments taken with a sale get 404; account page links | SA-06, D-24 |
 
 ## What to test in every later stage
 | Kind | Example |

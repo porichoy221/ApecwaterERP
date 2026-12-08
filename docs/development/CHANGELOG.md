@@ -2,6 +2,11 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Receipt for a due payment (owner request after Stage 6)
+- Money received on the customer account page (an old due or an advance) now has a printable receipt, customer copy and office copy (`PaymentReceiptView`, `templates/sales/payment_receipt.html`, `/sales/payments/<id>/receipt/<copy>/`). It opens from "Print receipt" and "Office copy" on the payment's ledger line and prints only when Print is clicked.
+- It shows the amount and method, the invoices it paid, the advance kept, and the branch balance as at printing. Its number is `<branch code>-P<payment id>`.
+- 4 new tests (205 in total) pass on PostgreSQL 16. No new models or migrations.
+
 ## 2026-12-08 - Stage 6: receipts printed on demand
 - **Owner decision (2026-12-08, D-24):** the customer copy (money receipt) is needed; the office copy is optional. Both print only when someone clicks Print.
 - **Invoice page:** new buttons "Print customer receipt" and "Print office copy"; each opens a print page in a new tab.

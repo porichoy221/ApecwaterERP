@@ -15,7 +15,7 @@ from customers.models import Customer
 from inventory import services as inventory_services
 from . import services
 from .forms import PaymentLineFormSet, ReceivePaymentForm, SaleForm, SaleLineFormSet
-from .models import CustomerLedgerEntry, Sale
+from .models import CustomerLedgerEntry, CustomerPayment, Sale
 
 ALL_ROLES = tuple(User.Role.values)
 ERRORS = (services.SaleError, inventory_services.StockError)
@@ -65,6 +65,16 @@ class SaleDetailView(RoleRequiredMixin, DetailView):
         return ctx
 
 
+RECEIPT_COPIES = {'customer': 'Customer copy', 'office': 'Office copy'}
+
+
+def receipt_copy(copy):
+    """Template values for the copy asked for in the URL; 404 if unknown."""
+    if copy not in RECEIPT_COPIES:
+        raise Http404('Unknown receipt copy.')
+    return {'copy_label': RECEIPT_COPIES[copy], 'is_office_copy': copy == 'office'}
+
+
 class SaleReceiptView(SaleDetailView):
     """A printable receipt (Stage 6). Two copies: `customer` (the money
     receipt, given to the customer) and `office` (optional, kept by the shop).
@@ -72,15 +82,10 @@ class SaleReceiptView(SaleDetailView):
     (owner, 2026-12-08). Same visibility as the invoice page."""
 
     template_name = 'sales/receipt.html'
-    COPIES = {'customer': 'Customer copy', 'office': 'Office copy'}
 
     def get_context_data(self, **kwargs):
-        copy = self.kwargs['copy']
-        if copy not in self.COPIES:
-            raise Http404('Unknown receipt copy.')
         ctx = super().get_context_data(**kwargs)
-        ctx['copy_label'] = self.COPIES[copy]
-        ctx['is_office_copy'] = copy == 'office'
+        ctx.update(receipt_copy(self.kwargs['copy']))
         # Allocations from payments taken with this sale vs. from earlier
         # payments (an advance or a later due payment). Today's money that did
         # not go to this invoice paid older dues or became an advance.
@@ -89,6 +94,31 @@ class SaleReceiptView(SaleDetailView):
         received = sum((p.amount for p in ctx['payments']), start=zero)
         ctx['other_paid'] = ctx['paid'] - from_today
         ctx['received_not_for_this_invoice'] = received - from_today
+        return ctx
+
+
+class PaymentReceiptView(RoleRequiredMixin, DetailView):
+    """A printable receipt for money received on the customer account page
+    (old dues or an advance; owner, 2026-12-08). Customer and office copy,
+    printed only when the user clicks Print. Payments taken with a sale are
+    on that sale's receipt, so they are not shown here (404)."""
+
+    allowed_roles = ALL_ROLES
+    template_name = 'sales/payment_receipt.html'
+    context_object_name = 'payment'
+
+    def get_queryset(self):
+        return CustomerPayment.objects.visible_to(self.request.user).filter(
+            sale__isnull=True, customer__isnull=False).select_related('branch', 'customer', 'received_by')
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(receipt_copy(self.kwargs['copy']))
+        payment = self.object
+        ctx['receipt_no'] = f'{payment.branch.code}-P{payment.pk:06d}'
+        ctx['allocations'] = payment.allocations.select_related('sale').order_by('sale__created_at', 'pk')
+        ctx['advance_left'] = services.unallocated(payment)
+        ctx['balance'] = services.customer_balance(payment.customer, payment.branch)
         return ctx
 
 
@@ -185,5 +215,6 @@ class ReceivePaymentView(RoleRequiredMixin, FormView):
             return self.form_invalid(form)
         balance = services.customer_balance(self.customer, d['branch'])
         state = f'due {balance}' if balance > 0 else (f'advance {-balance}' if balance < 0 else 'nothing due')
-        messages.success(self.request, f'Payment of {d["amount"]} saved. At {d["branch"]}: {state}.')
+        messages.success(self.request, f'Payment of {d["amount"]} saved. At {d["branch"]}: {state}. '
+                                       'Print the receipt from the ledger below.')
         return redirect('sales_customer_account', pk=self.customer.pk)
