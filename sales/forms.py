@@ -137,19 +137,45 @@ def customer_by_phone(value):
     return customer
 
 
+EXCHANGE = 'exchange'
+
+
 class ReturnForm(forms.Form):
-    settlement = forms.ChoiceField(label='Money', choices=SaleReturn.Settlement.choices,
-                                   widget=forms.RadioSelect, initial=SaleReturn.Settlement.CREDIT)
+    """What happens to the value of the returned items. "Exchange" keeps it
+    as credit and then opens a new sale for the other items (D-32)."""
+
+    settlement = forms.ChoiceField(
+        label='What does the customer want?', widget=forms.RadioSelect, initial=EXCHANGE,
+        choices=[(EXCHANGE, 'Exchange for other items (the value pays for the new items)'),
+                 (SaleReturn.Settlement.REFUND, 'Give the money back'),
+                 (SaleReturn.Settlement.CREDIT, 'Keep as credit for later (pays dues, then advance)')])
     refund_method = forms.ChoiceField(label='Give back by', choices=[('', '---')] + PaymentMethod.choices,
                                       required=False, help_text="Only when giving the money back.")
     customer_phone = forms.CharField(
-        label='Customer phone (walk-in sale kept as credit)', required=False, max_length=20,
-        help_text="Only for a walk-in sale whose value is kept as credit: who keeps it.")
+        label='Customer phone', required=False, max_length=20,
+        help_text="Walk-in sale with exchange or credit: who gets the value. A new phone adds the customer.")
+    customer_name = forms.CharField(label='Customer name', required=False, max_length=150,
+                                    help_text="Needed only for a new customer.")
     note = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 2}),
                            help_text="Why it came back (optional).")
 
     def clean_customer_phone(self):
-        return customer_by_phone(self.cleaned_data['customer_phone'])
+        return normalize_phone(self.cleaned_data['customer_phone'])
+
+    def is_exchange(self):
+        return self.cleaned_data['settlement'] == EXCHANGE
+
+    def money_settlement(self):
+        """The saved settlement: an exchange is kept as credit."""
+        return SaleReturn.Settlement.CREDIT if self.is_exchange() else self.cleaned_data['settlement']
+
+    def walk_in_customer(self, user):
+        """For a walk-in sale: the customer typed (found or added now), or None."""
+        phone = self.cleaned_data.get('customer_phone')
+        if not phone:
+            return None
+        customer, _ = find_or_create_customer(user=user, phone=phone, name=self.cleaned_data.get('customer_name'))
+        return customer
 
 
 class ReturnLineForm(forms.Form):

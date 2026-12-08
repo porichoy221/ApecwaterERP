@@ -5,7 +5,7 @@
 <div class="panel">
   <h1 class="page-title">Return or exchange: invoice <span class="font-mono">{{ sale.invoice_no }}</span></h1>
   <p class="mb-2 text-sm text-slate-600">{{ sale.branch }} &middot; {{ sale.created_at|date:"d M Y" }} &middot; {% if sale.customer %}{{ sale.customer.name }} ({{ sale.customer.phone }}){% else %}Walk-in customer{% endif %}</p>
-  <p class="mb-4 text-sm text-slate-600">Each item is worth what the customer paid for it (after discounts; a free item is worth 0). "Back to stock" items can be sold again; damaged items are recorded but not added to stock. <strong>Exchange:</strong> choose "Keep as credit", then make a new sale for the customer; the credit is used automatically.</p>
+  <p class="mb-4 text-sm text-slate-600">Each item is worth what the customer paid for it (after discounts; a free item is worth 0). "Back to stock" items can be sold again; damaged items are recorded but not added to stock.</p>
   {% if needs_approval %}<p class="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Your return waits for an Owner or Manager to approve it. Stock and money change only then.</p>{% endif %}
   {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
   {{ lines.management_form }}
@@ -25,19 +25,39 @@
   </table>
   </div>
 </div>
-<div class="panel max-w-2xl">
-  <h2 class="mb-2 text-lg font-semibold">Money</h2>
-  <p class="mb-3 text-sm text-slate-600">The value first comes off any amount still due on this invoice. What is left is given back, or kept as credit: credit pays the customer's other dues at {{ sale.branch }} first, then stays as an advance there.</p>
+<div class="panel max-w-2xl" data-return-money>
+  <h2 class="mb-2 text-lg font-semibold">Exchange, money back or credit</h2>
+  <p class="mb-3 text-sm text-ink-600">The value first comes off any amount still due on this invoice. <strong>Exchange:</strong> the rest is kept for the customer and, after "Save", the new-sale page opens for the other items; the value pays for them and the customer pays only the difference. <strong>Money back:</strong> the rest is given back. <strong>Credit:</strong> pays the customer's other dues at {{ sale.branch }}, then stays as an advance there.</p>
   <div class="space-y-4">
-    <div>{{ form.settlement }}{{ form.settlement.errors }}</div>
-    <div>{{ form.refund_method.label_tag }}{{ form.refund_method }}<p class="help">{{ form.refund_method.help_text }}</p>{{ form.refund_method.errors }}</div>
-    {% if not sale.customer %}<div>{{ form.customer_phone.label_tag }}{{ form.customer_phone }}<p class="help">{{ form.customer_phone.help_text }} <a href="{% url 'customers_create' %}">New customer</a></p>{{ form.customer_phone.errors }}</div>{% endif %}
+    <fieldset><legend class="mb-1 text-sm font-medium">{{ form.settlement.label }}</legend>
+      <div class="space-y-2">{% for radio in form.settlement %}<label class="flex items-center gap-2 font-normal">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
+      {{ form.settlement.errors }}</fieldset>
+    <div data-show-for="refund">{{ form.refund_method.label_tag }}{{ form.refund_method }}<p class="help">{{ form.refund_method.help_text }}</p>{{ form.refund_method.errors }}</div>
+    {% if not sale.customer %}<div class="grid gap-4 sm:grid-cols-2" data-show-for="exchange credit">
+      <div>{{ form.customer_phone.label_tag }}{{ form.customer_phone }}{{ form.customer_phone.errors }}</div>
+      <div>{{ form.customer_name.label_tag }}{{ form.customer_name }}{{ form.customer_name.errors }}</div>
+      <p class="help sm:col-span-2">{{ form.customer_phone.help_text }}</p></div>{% endif %}
     <div>{{ form.note.label_tag }}{{ form.note }}<p class="help">{{ form.note.help_text }}</p></div>
   </div>
   <div class="mt-4 flex gap-2">
-    <button class="btn-primary" type="submit">Save return</button>
+    <button class="btn-primary" type="submit">Save</button>
     <a class="btn" href="{% url 'sales_detail' sale.pk %}">Cancel</a>
   </div>
 </div>
 </form>
+<script>
+/* Show "Give back by" only for money back, and the customer fields only for exchange or credit. */
+(function () {
+  var box = document.querySelector('[data-return-money]');
+  if (!box) return;
+  function update() {
+    var chosen = (box.querySelector('input[name=settlement]:checked') || {}).value || '';
+    box.querySelectorAll('[data-show-for]').forEach(function (el) {
+      el.hidden = el.dataset.showFor.split(' ').indexOf(chosen) === -1;
+    });
+  }
+  box.addEventListener('change', update);
+  update();
+})();
+</script>
 {% endblock %}

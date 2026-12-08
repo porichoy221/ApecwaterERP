@@ -1,6 +1,8 @@
 """Sales and customer-account pages. Thin: check the role, call a service,
 show the result. Lists go through `visible_to(user)`."""
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -9,13 +11,14 @@ from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
-from django.views.generic import DetailView, FormView, ListView
+from django.urls import reverse
+from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from common.printing import PrintAllMixin
 from accounts.models import User
 from accounts.permissions import RoleRequiredMixin
 from branches.models import Branch
-from customers.models import Customer
+from customers.models import Customer, normalize_phone
 from inventory import services as inventory_services
 from audit.services import record as audit
 from . import services
@@ -26,6 +29,7 @@ from .forms import (
 from .models import CustomerLedgerEntry, CustomerPayment, PaymentAllocation, Sale, SaleReturn
 
 ALL_ROLES = tuple(User.Role.values)
+ZERO = services.ZERO
 ERRORS = (services.SaleError, inventory_services.StockError)
 MONEY_FIELD = DecimalField(max_digits=12, decimal_places=2)
 
@@ -163,13 +167,31 @@ class SaleCreateView(RoleRequiredMixin, FormView):
         return kwargs
 
     def get_initial(self):
-        return {'customer_phone': self.request.GET.get('phone', '')}
+        initial = {'customer_phone': self.request.GET.get('phone', '')}
+        exchange = self.exchange_return()
+        if exchange is not None:
+            initial.update(branch=exchange.branch_id, note=f'Exchange for return {exchange.number} '
+                                                           f'(invoice {exchange.sale.invoice_no})')
+        return initial
+
+    def exchange_return(self):
+        """The approved exchange this sale is for (?exchange=<return id>), or None."""
+        pk = self.request.GET.get('exchange', '')
+        if not pk.isdigit():
+            return None
+        return (SaleReturn.objects.visible_to(self.request.user)
+                .filter(pk=pk, is_exchange=True, status=SaleReturn.Status.APPROVED)
+                .select_related('sale', 'customer', 'branch').first())
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         data = self.request.POST or None
         ctx.setdefault('lines', SaleLineFormSet(data, prefix='lines'))
         ctx.setdefault('pays', PaymentLineFormSet(data, prefix='pays'))
+        exchange = self.exchange_return()
+        if exchange is not None:
+            ctx['exchange'] = exchange
+            ctx['exchange_advance'] = -min(services.customer_balance(exchange.customer, exchange.branch), ZERO)
         return ctx
 
     def post(self, request, *args, **kwargs):
@@ -291,20 +313,71 @@ class ReturnCreateView(RoleRequiredMixin, FormView):
             d = form.cleaned_data
             chosen = [f.as_line(item) for item, f in zip(self.items, lines)]
             try:
-                ret = services.create_return(
-                    user=request.user, sale=self.sale, lines=[line for line in chosen if line],
-                    settlement=d['settlement'], refund_method=d['refund_method'],
-                    customer=d['customer_phone'], note=d['note'])
+                with transaction.atomic():      # a failed return adds no customer either
+                    customer = None if self.sale.customer else form.walk_in_customer(request.user)
+                    ret = services.create_return(
+                        user=request.user, sale=self.sale, lines=[line for line in chosen if line],
+                        settlement=form.money_settlement(), refund_method=d['refund_method'],
+                        customer=customer, note=d['note'], is_exchange=form.is_exchange())
+            except ValidationError as error:
+                form.add_error(None, ' '.join(error.messages))
             except ERRORS as error:
                 form.add_error(None, str(error))
             else:
                 if ret.is_pending:
+                    then = (' After approval, open the return and click "Make exchange sale".'
+                            if ret.is_exchange else '')
                     messages.success(request, f'Return {ret.number} saved. It waits for an Owner or Manager '
-                                              'to approve it; stock and money change only then.')
-                else:
-                    messages.success(request, f'Return {ret.number} approved. {return_summary(ret)}')
+                                              f'to approve it; stock and money change only then.{then}')
+                    return redirect('sales_return_detail', pk=ret.pk)
+                if ret.is_exchange:
+                    messages.success(request, f'Return {ret.number} approved: {ret.credit_total} is kept as credit. '
+                                              'Now add the new items; the credit pays for them.')
+                    return redirect(exchange_sale_url(ret))
+                messages.success(request, f'Return {ret.number} approved. {return_summary(ret)}')
                 return redirect('sales_return_detail', pk=ret.pk)
         return self.render_to_response(self.get_context_data(form=form, lines=lines))
+
+
+def exchange_sale_url(ret):
+    """New-sale page for the other items of an exchange: same customer and
+    branch, linked to the return (D-32)."""
+    query = urlencode({'phone': ret.customer.phone, 'branch': ret.branch_id, 'exchange': ret.pk})
+    return f"{reverse('sales_create')}?{query}"
+
+
+class ReturnStartView(RoleRequiredMixin, TemplateView):
+    """Start a return or exchange from the Returns page: find the invoice by
+    number, customer phone or name. Only invoices of branches where the user
+    may take returns are listed."""
+
+    allowed_roles = User.SALES_ROLES
+    template_name = 'sales/return_start.html'
+
+    def get(self, request, *args, **kwargs):
+        q = request.GET.get('q', '').strip()
+        if q:
+            exact = self.invoices().filter(invoice_no__iexact=q).first()
+            if exact:
+                return redirect('sales_return_create', pk=exact.pk)
+        return super().get(request, *args, **kwargs)
+
+    def invoices(self):
+        user = self.request.user
+        branch_ids = [b.pk for b in Branch.objects.visible_to(user) if user.can_work_at_branch(b)]
+        return Sale.objects.visible_to(user).filter(branch_id__in=branch_ids).select_related('branch', 'customer')
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        q = self.request.GET.get('q', '').strip()
+        ctx['q'] = q
+        if q:
+            digits = normalize_phone(q).lstrip('+')
+            filters = Q(invoice_no__icontains=q) | Q(customer__name__icontains=q)
+            if len(digits) >= 4:
+                filters |= Q(customer__phone__contains=digits)
+            ctx['sales'] = self.invoices().filter(filters).order_by('-created_at', '-pk')[:30]
+        return ctx
 
 
 def return_summary(ret):
@@ -359,6 +432,8 @@ class ReturnDetailView(RoleRequiredMixin, DetailView):
         ctx['can_decide'] = ret.is_pending and user.can_reverse and user.can_work_at_branch(ret.branch)
         ctx['reject_form'] = kwargs.get('reject_form') or RejectReturnForm()
         ctx['summary'] = return_summary(ret) if ret.status == SaleReturn.Status.APPROVED else ''
+        if ret.is_exchange and ret.status == SaleReturn.Status.APPROVED:
+            ctx['exchange_url'] = exchange_sale_url(ret)
         return ctx
 
 

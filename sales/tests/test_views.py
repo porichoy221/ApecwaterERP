@@ -321,6 +321,63 @@ class ReturnPageTests(TestCase):
         r = self.post_return(self.owner, **{'lines-0-quantity': '5'})
         self.assertContains(r, 'can still be returned')
 
+    def test_exchange_opens_new_sale_and_credit_pays_for_it(self):
+        # D-32: exchange = return kept as credit, then a new sale for the other items.
+        r = self.post_return(self.mgr_hb, settlement='exchange')
+        ret = SaleReturn.objects.get()
+        self.assertTrue(ret.is_exchange)
+        self.assertEqual((ret.status, ret.settlement, ret.credited), ('approved', 'credit', D('250.00')))
+        self.assertTrue(r['Location'].startswith(reverse('sales_create')))
+        page = self.client.get(r['Location'])
+        self.assertContains(page, f'Exchange for return {ret.number}')
+        self.assertEqual(page.context['form'].initial['branch'], self.hb.pk)
+        self.assertEqual(page.context['exchange_advance'], D('250.00'))
+        # New items worth 4 x 20 (pipe) = 80: paid by the credit, 170 stays as credit.
+        sale = services.create_sale(user=self.mgr_hb, branch=self.hb, customer=self.customer,
+                                    lines=[Line(self.pipe, 4)], payments=[])
+        self.assertEqual(services.amount_due(sale), D('0.00'))
+        self.assertEqual(services.customer_balance(self.customer, self.hb), D('-170.00'))
+
+    def test_salesman_exchange_waits_then_button_appears(self):
+        self.post_return(self.sales_hb, settlement='exchange')
+        ret = SaleReturn.objects.get()
+        page = self.client.get(reverse('sales_return_detail', args=(ret.pk,)))
+        self.assertNotContains(page, 'Make exchange sale</a>')
+        services.approve_return(user=self.mgr_hb, sale_return=ret)
+        page = self.client.get(reverse('sales_return_detail', args=(ret.pk,)))
+        self.assertContains(page, 'Make exchange sale')
+
+    def test_walk_in_exchange_adds_the_customer(self):
+        walk_in = services.create_sale(user=self.sales_hb, branch=self.hb, customer=None,
+                                       lines=[Line(self.product, 1)], payments=[('cash', D('250'))])
+        self.sale = walk_in
+        r = self.post_return(self.owner, settlement='exchange', customer_phone='01555000111')
+        self.assertContains(r, 'Type the name')
+        self.assertFalse(SaleReturn.objects.exists())
+        self.post_return(self.owner, settlement='exchange', customer_phone='01555000111', customer_name='Walk Kumar')
+        ret = SaleReturn.objects.get()
+        self.assertEqual((ret.customer.name, ret.credited), ('Walk Kumar', D('250.00')))
+
+    def test_exchange_flag_needs_credit(self):
+        from django.db import IntegrityError, transaction
+        ret = services.create_return(user=self.owner, sale=self.sale, settlement='refund', refund_method='cash',
+                                     lines=[services.ReturnLine(self.sale.items.get(), 1, 'restock')])
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            SaleReturn.objects.filter(pk=ret.pk).update(is_exchange=True)
+
+    def test_start_page_finds_the_invoice(self):
+        self.client.force_login(self.sales_hb)
+        r = self.client.get(reverse('sales_return_start'), {'q': self.sale.invoice_no})
+        self.assertRedirects(r, reverse('sales_return_create', args=(self.sale.pk,)))
+        r = self.client.get(reverse('sales_return_start'), {'q': self.customer.phone})
+        self.assertEqual(list(r.context['sales']), [self.sale])
+        self.client.force_login(self.sales_sb1)          # another branch: not found
+        r = self.client.get(reverse('sales_return_start'), {'q': self.sale.invoice_no})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(list(r.context['sales']), [])
+        self.client.force_login(self.acc_hb)             # accountants do not take returns
+        self.assertEqual(self.client.get(reverse('sales_return_start')).status_code, 403)
+
     def test_who_can_open_the_return_page(self):
         url = reverse('sales_return_create', args=(self.sale.pk,))
         for user, code in ((self.acc_hb, 403), (self.sales_sb1, 404), (self.sales_hb, 200)):

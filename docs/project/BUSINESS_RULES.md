@@ -87,7 +87,7 @@ IMPLEMENTED (Stage 7, `sales.services.create_return()`, tested; owner answers 20
 - **[C]** A returned item is worth what the customer paid for it: its line total minus its share of the invoice discount. A free item is worth 0. When the last of a line comes back it gets exactly what is left, so returns never give back more than was paid.
 - **[C]** The value first lowers the amount still due on that invoice (a negative "return" ledger line). The rest is, as the salesman chooses, **given back** (by a payment method) or **kept as credit**: credit pays the customer's other dues at that branch (oldest first) and then stays as an advance. A walk-in sale's credit needs a customer to hold it.
 - **[C]** Owner and Manager returns take effect at once. A **salesman's return waits** for an Owner or Manager of that branch to approve it (or reject it with a reason); stock and money change only on approval.
-- **[C]** In an exchange, if the replacement costs more, the customer pays the difference. **Built as:** a return kept as credit, then a normal new sale, which uses the credit automatically.
+- **[C]** In an exchange, if the replacement costs more, the customer pays the difference. **Built as:** a return kept as credit, then a normal new sale, which uses the credit automatically. Since D-32 the return page has an "Exchange" choice: after saving, the new-sale page opens for the same customer and branch, and the customer pays only the difference.
 
 ## 7. Purchases and suppliers
 - **[C]** A purchase increases the buying branch's stock and creates a supplier payable.

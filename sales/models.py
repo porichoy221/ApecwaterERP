@@ -307,6 +307,8 @@ class SaleReturn(models.Model):
     note = models.TextField(blank=True)
     is_reversal = models.BooleanField(default=False, help_text="The whole sale reversed by an Owner/Manager "
                                                                "(Stage 10); `note` holds the reason.")
+    is_exchange = models.BooleanField(default=False, help_text="The customer takes other items instead: the "
+                                                               "value is kept as credit and used on a new sale (D-32).")
     credit_total = models.DecimalField(**MONEY, help_text="Value of the returned goods.")
     applied_to_invoice = models.DecimalField(**MONEY, default=0)
     refunded = models.DecimalField(**MONEY, default=0)
@@ -334,6 +336,8 @@ class SaleReturn(models.Model):
             models.CheckConstraint(condition=~Q(status='rejected') | ~Q(rejection_reason=''),
                                    name='return_reject_needs_reason'),
             models.CheckConstraint(condition=~Q(is_reversal=True) | ~Q(note=''), name='sale_reversal_needs_reason'),
+            models.CheckConstraint(condition=~Q(is_exchange=True) | Q(settlement='credit', is_reversal=False),
+                                   name='return_exchange_is_credit'),
             models.CheckConstraint(
                 condition=~Q(status='approved')
                 | Q(credit_total=F('applied_to_invoice') + F('refunded') + F('credited')),

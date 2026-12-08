@@ -3,7 +3,11 @@
 {% block content %}
 <form method="post">{% csrf_token %}
 <div class="panel">
-  <h1 class="page-title">New sale</h1>
+  <h1 class="page-title">{% if exchange %}Exchange sale{% else %}New sale{% endif %}</h1>
+  {% if exchange %}<div class="mb-4 rounded-card border border-transit/30 bg-transit-50 px-4 py-3 text-sm text-ink-900">
+    <p class="font-semibold">Exchange for return {{ exchange.number }} (invoice {{ exchange.sale.invoice_no }})</p>
+    <p>{{ exchange.customer.name }} has BDT {{ exchange_advance }} in credit at {{ exchange.branch }}. It is used automatically for these items: enter a payment only for the difference. If the new items cost less, the rest stays as credit.</p>
+  </div>{% endif %}
   <p class="mb-4 text-sm text-slate-600">Prices include VAT. Saving checks and reduces stock, creates the invoice number and records the payments. A saved sale cannot be edited.</p>
   {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
   <div class="grid gap-4 sm:grid-cols-2">

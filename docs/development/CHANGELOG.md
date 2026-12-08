@@ -2,6 +2,13 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Returns and exchanges made easy to enter (owner request, D-32)
+- **Returns page:** a "New return / exchange" button. Find the invoice by number, phone or name.
+- **Return page:** choose Exchange, Money back or Credit. An exchange opens the new-sale page for the same customer, and the returned value pays for the new items. A salesman's exchange gets a "Make exchange sale" button after approval.
+- A walk-in customer can be added on the return page for an exchange or credit.
+- **Migration:** `sales/0004_exchange` (`SaleReturn.is_exchange` + CHECK).
+- 5 new tests (300 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - Add customers and suppliers while selling and buying (owner request, D-31)
 - **Sale page:** customer phone, name and email (optional). A new phone adds the customer when the sale is saved. It shows "Existing customer" or "New customer" while you type.
 - **Purchase page:** choose a supplier or type a new one (name, phone, email). It is added when the purchase is saved.
