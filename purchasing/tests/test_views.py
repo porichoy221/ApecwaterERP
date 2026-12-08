@@ -71,6 +71,35 @@ class PurchasingPageTests(TestCase):
         self.assertEqual(Stock.objects.get(branch=self.hb, product=self.pipe).quantity, D('30.5'))
         self.assertEqual(services.supplier_balance(self.supplier), D('466.00'))
 
+    def test_new_supplier_added_with_the_purchase(self):
+        self.client.force_login(self.acc_hb)
+        r = self.client.post(reverse('purchasing_purchase_create'), self.form_data(
+            supplier='', new_supplier_name='  Pure  Water Ltd ', new_supplier_phone='01700', new_supplier_email='a@b.com'))
+        new = Purchase.objects.latest('pk')
+        self.assertRedirects(r, reverse('purchasing_purchase', args=[new.pk]))
+        self.assertEqual((new.supplier.name, new.supplier.email), ('Pure Water Ltd', 'a@b.com'))
+        self.assertEqual(services.supplier_balance(new.supplier), D('366.00'))
+
+    def test_typed_name_of_existing_supplier_reuses_it(self):
+        self.client.force_login(self.acc_hb)
+        self.client.post(reverse('purchasing_purchase_create'), self.form_data(
+            supplier='', new_supplier_name=self.supplier.name.upper()))
+        self.assertEqual(Purchase.objects.latest('pk').supplier, self.supplier)
+        self.assertEqual(Supplier.objects.count(), 1)
+
+    def test_supplier_needed_and_not_both(self):
+        self.client.force_login(self.acc_hb)
+        r = self.client.post(reverse('purchasing_purchase_create'), self.form_data(supplier=''))
+        self.assertContains(r, 'Choose a supplier, or type the name of a new one')
+        r = self.client.post(reverse('purchasing_purchase_create'), self.form_data(new_supplier_name='X'))
+        self.assertContains(r, 'not both')
+
+    def test_failed_purchase_adds_no_supplier(self):
+        self.client.force_login(self.acc_hb)
+        self.client.post(reverse('purchasing_purchase_create'), self.form_data(
+            supplier='', new_supplier_name='Ghost Ltd', paid_amount='99999', payment_method='cash'))
+        self.assertFalse(Supplier.objects.filter(name='Ghost Ltd').exists())
+
     def test_half_filled_line_shows_error(self):
         self.client.force_login(self.owner)
         r = self.client.post(reverse('purchasing_purchase_create'),

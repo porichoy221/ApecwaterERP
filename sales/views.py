@@ -2,7 +2,8 @@
 show the result. Lists go through `visible_to(user)`."""
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import DecimalField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import Http404
@@ -177,17 +178,22 @@ class SaleCreateView(RoleRequiredMixin, FormView):
         pays = PaymentLineFormSet(request.POST, prefix='pays')
         if form.is_valid() and lines.is_valid() and pays.is_valid():
             try:
-                sale = services.create_sale(
-                    user=request.user, branch=form.cleaned_data['branch'],
-                    customer=form.cleaned_data['customer_phone'],
-                    lines=[f.as_line() for f in lines if f.as_line() is not None],
-                    invoice_discount=form.invoice_discount(),
-                    payments=[f.as_payment() for f in pays if f.as_payment() is not None],
-                    note=form.cleaned_data['note'])
+                # One transaction: if the sale fails, the new customer is not kept either.
+                with transaction.atomic():
+                    sale = services.create_sale(
+                        user=request.user, branch=form.cleaned_data['branch'],
+                        customer=form.customer(request.user),
+                        lines=[f.as_line() for f in lines if f.as_line() is not None],
+                        invoice_discount=form.invoice_discount(),
+                        payments=[f.as_payment() for f in pays if f.as_payment() is not None],
+                        note=form.cleaned_data['note'])
+            except ValidationError as error:
+                form.add_error(None, ' '.join(error.messages))
             except ERRORS as error:
                 form.add_error(None, str(error))
             else:
-                messages.success(request, f'Sale {sale.invoice_no} saved.')
+                added = ' New customer added.' if getattr(form, 'customer_created', False) else ''
+                messages.success(request, f'Sale {sale.invoice_no} saved.{added}')
                 return redirect('sales_detail', pk=sale.pk)
         return self.render_to_response(self.get_context_data(form=form, lines=lines, pays=pays))
 

@@ -64,6 +64,7 @@ class Supplier(models.Model):
 
     name = models.CharField(max_length=150, unique=True)
     phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True, help_text="Optional.")
     address = models.TextField(blank=True)
     is_active = models.BooleanField(default=True, help_text="Untick instead of deleting.")
     created_at = models.DateTimeField(auto_now_add=True)

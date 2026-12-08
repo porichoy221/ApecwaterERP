@@ -80,7 +80,7 @@ All money fields are `Decimal(12,2)`. Every financial table here is append-only 
 
 | Model | Fields | Database rules |
 |---|---|---|
-| `Supplier` (shared, no branch) | name (unique), phone, address, is_active, created_at | deactivate instead of deleting |
+| `Supplier` (shared, no branch) | name (unique), phone, email (optional, D-31), address, is_active, created_at | deactivate instead of deleting |
 | `Purchase` | branch, supplier, bill_no, purchase_date, total, note, created_by, created_at | total > 0 |
 | `PurchaseItem` | purchase, product, quantity (Decimal), unit_cost, line_total | quantity > 0; unit_cost >= 0; unique (purchase, product) |
 | `PurchaseReversal` | purchase (one-to-one), reason, created_by, created_at | reason not empty; once per purchase |
@@ -103,7 +103,7 @@ Money fields `Decimal(12,2)`; all foreign keys `PROTECT`; every `sales` table ex
 
 | Model | Fields | Database rules |
 |---|---|---|
-| `Customer` (shared) | name, phone (normalised digits), address, is_active, created_at | phone unique |
+| `Customer` (shared) | name, phone (normalised digits), email (optional, D-31), address, is_active, created_at | phone unique |
 | `InvoiceCounter` | branch (one-to-one), last_number | locked with `select_for_update` per sale |
 | `Sale` | branch, invoice_no, customer (null = walk-in), salesman, subtotal, line_discount_total, invoice_discount, total, note, created_at | invoice_no unique; total >= 0; discounts >= 0; total = subtotal - line discounts - invoice discount |
 | `SaleItem` | sale, product, quantity, unit_price, line_discount, line_total, is_free, unit_cost | quantity > 0; money >= 0; free line total = 0; one line per product |

@@ -74,6 +74,31 @@ def _lock_supplier(supplier):
     return Supplier.objects.select_for_update().get(pk=supplier.pk)
 
 
+# --- Suppliers ---------------------------------------------------------------
+
+@transaction.atomic
+def find_or_create_supplier(*, user, name, phone='', email=''):
+    """Return (supplier, created) for a supplier typed on the purchase page
+    (owner request 2026-12-08, D-31). The same name (any capitals) gives the
+    existing supplier; otherwise a new one is added and audited."""
+    if not user.can_purchase:
+        raise PermissionDenied('You are not allowed to add suppliers.')
+    name = ' '.join((name or '').split())
+    if not name:
+        raise PurchasingError('Type the supplier name.')
+    existing = Supplier.objects.filter(name__iexact=name).first()
+    if existing is not None:
+        if not existing.is_active:
+            raise PurchasingError(f'Supplier "{existing.name}" is marked inactive. Reactivate it first.')
+        return existing, False
+    supplier = Supplier(name=name, phone=(phone or '').strip(), email=(email or '').strip())
+    supplier.full_clean()
+    supplier.save()
+    audit(user=user, action='supplier.create', obj=supplier, description=supplier.name,
+          details={'phone': supplier.phone, 'email': supplier.email, 'source': 'purchase'})
+    return supplier, True
+
+
 # --- Purchases --------------------------------------------------------------
 
 def create_purchase(*, user, branch, supplier, items, purchase_date, bill_no='', note='',

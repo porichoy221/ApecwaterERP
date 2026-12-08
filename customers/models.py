@@ -23,6 +23,7 @@ class Customer(models.Model):
     # One customer per phone number (owner, 2026-12-08). Stored normalised so
     # searching is reliable.
     phone = models.CharField(max_length=20, unique=True, help_text="Mobile number, e.g. 01711000000.")
+    email = models.EmailField(blank=True, help_text="Optional.")
     address = models.TextField(blank=True)
     is_active = models.BooleanField(default=True, help_text="Untick instead of deleting.")
     created_at = models.DateTimeField(auto_now_add=True)

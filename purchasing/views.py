@@ -6,6 +6,8 @@ to the user's own branches, and reversing to the Owner and Managers.
 """
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import DecimalField, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect
@@ -124,14 +126,20 @@ class PurchaseCreateView(PurchasingPage, FormView):
         items = [f.as_item() for f in formset if f.as_item() is not None]
         d = form.cleaned_data
         try:
-            purchase = services.create_purchase(
-                user=request.user, branch=d['branch'], supplier=d['supplier'], items=items,
-                purchase_date=d['purchase_date'], bill_no=d['bill_no'], note=d['note'],
-                paid_amount=d['paid_amount'] or 0, payment_method=d['payment_method'] or None)
+            # One transaction: if the purchase fails, a new supplier is not kept either.
+            with transaction.atomic():
+                purchase = services.create_purchase(
+                    user=request.user, branch=d['branch'], supplier=form.get_supplier(request.user), items=items,
+                    purchase_date=d['purchase_date'], bill_no=d['bill_no'], note=d['note'],
+                    paid_amount=d['paid_amount'] or 0, payment_method=d['payment_method'] or None)
         except (services.PurchasingError, services.inventory_services.StockError) as error:
             form.add_error(None, str(error))
             return self.render_to_response(self.get_context_data(form=form, formset=formset))
-        messages.success(request, f'Purchase #{purchase.pk} saved. Stock and supplier balance updated.')
+        except ValidationError as error:
+            form.add_error(None, ' '.join(error.messages))
+            return self.render_to_response(self.get_context_data(form=form, formset=formset))
+        added = ' New supplier added.' if getattr(form, 'supplier_created', False) else ''
+        messages.success(request, f'Purchase #{purchase.pk} saved. Stock and supplier balance updated.{added}')
         return redirect('purchasing_purchase', pk=purchase.pk)
 
 
