@@ -54,7 +54,7 @@ flowchart TD
 6. **[C]** The unit cost of each item at the time of sale is copied onto the sale line, so later price changes never alter old profit. Cost = the **latest purchase price** of the product (owner, 2026-12-08; D-21); reference buying price if never purchased.
 7. **[C]** Prices include VAT; no separate VAT line (owner, 2026-12-08).
 8. **[C]** Discounts on items and on the whole invoice, each a percentage or a fixed amount (D-22). The minimum price is checked after the item discount, and again on the total after the invoice discount.
-9. **[P]** A walk-in sale (no customer) must be paid in full.
+9. **[C]** A walk-in sale (no customer) must be paid in full. Discounts have no limit by role; the minimum price is the only limit. One customer per phone number.
 
 ### Minimum price and free items (confirmed 2026-12-08, built in Stage 5)
 - **[C]** A sale line may not be priced below the product's minimum price (`Product.min_price`, D-18).

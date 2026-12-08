@@ -9,6 +9,7 @@ Newest first. Add an entry with every change.
 - `receive_payment()` pays the oldest unpaid invoices at that branch first; anything left is an advance, used automatically on the next sale at that branch. Each branch has its own balance; old dues are paid only at their own branch.
 - **Pages:** Sales (list with due, new sale with up to 8 items and 3 payment methods, invoice). Customers (list/search, new/edit, account with balances per branch, invoices and ledger, receive payment). Menu: Sales, Customers.
 - `User.SALES_ROLES`, `User.PAYMENT_ROLES`, `user.can_sell`, `user.can_receive_payment`. `seed_demo_customers` (development only).
+- Owner confirmed (2026-12-08): no discount limit by role; walk-in sales paid in full; one customer per phone.
 - 46 new tests (195 in total) pass on PostgreSQL 16, including the ledger worked example from BUSINESS_RULES, two sales of the last unit at the same moment, and two simultaneous sales getting different invoice numbers.
 
 ## 2026-12-08 - Stage 4: stock transfers with receiver confirmation

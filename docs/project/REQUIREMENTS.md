@@ -53,7 +53,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | SA-07 | Every product has a fixed minimum price; a sale may not go below it | Confirmed (owner, 2026-12-08) | IMPLEMENTED (line and invoice discounts checked; tested), D-18 |
 | SA-08 | Free items: any salesman may give an item free; stock goes down; the receipt shows the normal price and a discount of the same amount; no reason required; no separate report | Confirmed (owner, 2026-12-08) | IMPLEMENTED (on the invoice page; printing is Stage 6; tested), D-20 |
 | SA-09 | Discounts per item and per invoice, as a percentage or a fixed amount | Confirmed (owner, 2026-12-08; percent-or-amount reading to confirm) | IMPLEMENTED (tested), D-22 |
-| SA-10 | Walk-in sale without a customer, paid in full | Proposed default | IMPLEMENTED (tested) |
+| SA-10 | Walk-in sale without a customer, paid in full | Confirmed (owner, 2026-12-08) | IMPLEMENTED (tested) |
 | PA-01 | Methods: Cash, bKash, Nagad, Rocket, Bank, Card | Confirmed | IMPLEMENTED (`common.choices.PaymentMethod`) |
 | PA-02 | Several payment methods in one sale | Confirmed | IMPLEMENTED (tested) |
 | PA-03 | Partial payments; customer due and advance | Confirmed | IMPLEMENTED (tested) |
@@ -124,7 +124,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Open questions for the client (PENDING CONFIRMATION)
 1. **VAT:** Resolved 2026-12-08: included in product prices (D-21).
 2. **Cost method for profit:** Resolved 2026-12-08: latest purchase price (D-21).
-3. **Discounts:** Resolved 2026-12-08: per item and per invoice, percent or fixed amount (D-22). Still open: any limit by role? (none for now)
+3. **Discounts:** Resolved 2026-12-08: per item and per invoice, percent or fixed amount (D-22). No limit by role (owner, 2026-12-08).
 4. **Payment allocation:** automatic oldest-invoice-first is built (default); should the user be able to choose?
 5. **Exchange where the new item is cheaper:** refund cash, or credit as advance?
 6. **Returns:** always back to sellable stock, or is a "damaged" outcome needed? Which branch receives the stock?
@@ -137,5 +137,5 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 13. **Minimum price** (D-18): may an Owner or Manager override it on one sale?
 14. **Supplier advance:** paying a supplier more than we owe is refused for now. Is advance payment to suppliers needed?
 15. **VAT on purchases:** not recorded yet (see question 1).
-16. **Walk-in sales:** allowed without a customer if paid in full. OK?
-17. **Customer phone:** one customer per phone number. Can two customers share a phone?
+16. **Walk-in sales:** Resolved 2026-12-08: allowed without a customer, paid in full.
+17. **Customer phone:** Resolved 2026-12-08: one customer per phone number.
