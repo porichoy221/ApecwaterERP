@@ -79,6 +79,13 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 - Salesmen cannot edit or cancel a saved sale (no edit page exists; rows are append-only). Reversal/returns are Stages 7 and 10.
 - No discount limit by role (owner, 2026-12-08); the minimum price still applies.
 
+## Stage 6 as built (IMPLEMENTED, tested)
+| Page | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Customer receipt and office copy of an invoice | all | own branches | own branch | own branch |
+
+- Same rule as the invoice page: anyone who can see the invoice can print it. An invoice of another branch returns 404, and so does an unknown copy name.
+
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.
 - A manager with no branch sees an empty list, not an error: validate that branch is set.

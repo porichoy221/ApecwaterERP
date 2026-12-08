@@ -2,7 +2,7 @@
 
 Web-based, multi-branch business management system for APEC Water Technology (Bangladesh). Python + Django.
 
-**Status (2026-12-08):** Stages 1 to 5 (foundation, inventory, purchasing, transfers, sales) are IMPLEMENTED and tested; see `development/CHANGELOG.md`. This folder contains the specification and working rules. Further code is added stage by stage following `project/DEVELOPMENT_ROADMAP.md`.
+**Status (2026-12-08):** Stages 1 to 6 (foundation, inventory, purchasing, transfers, sales, receipts) are IMPLEMENTED and tested; see `development/CHANGELOG.md`. This folder contains the specification and working rules. Further code is added stage by stage following `project/DEVELOPMENT_ROADMAP.md`.
 
 ## Files
 | File | Purpose |

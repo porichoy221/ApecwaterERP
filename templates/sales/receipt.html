@@ -1,0 +1,86 @@
+{% load static %}<!doctype html>
+{# Printable receipt (Stage 6). Opened from the invoice page; prints only when the user clicks Print. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ copy_label }} {{ sale.invoice_no }} - Apec Water</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="bg-slate-100 text-slate-900 print:bg-white">
+  <div class="mx-auto flex max-w-2xl gap-2 px-4 pt-4 print:hidden">
+    <button type="button" class="btn-primary" onclick="window.print()">Print</button>
+    <a class="btn" href="{% url 'sales_detail' sale.pk %}">Back to invoice</a>
+    <span class="ml-auto self-center text-xs text-slate-500">Nothing prints until you click Print.</span>
+  </div>
+
+  <main class="mx-auto my-4 max-w-2xl rounded-lg border border-slate-200 bg-white p-6 text-sm shadow-sm print:m-0 print:max-w-none print:border-0 print:p-0 print:shadow-none">
+    <header class="mb-4 flex items-start gap-4 border-b border-slate-300 pb-3">
+      <div class="mr-auto">
+        <p class="text-lg font-bold">APEC Water Technology</p>
+        <p>{{ sale.branch.name }}</p>
+        {% if sale.branch.address %}<p class="text-xs">{{ sale.branch.address|linebreaksbr }}</p>{% endif %}
+        {% if sale.branch.phone %}<p class="text-xs">Phone: {{ sale.branch.phone }}</p>{% endif %}
+      </div>
+      <div class="text-right">
+        <p class="text-base font-bold uppercase">Money receipt</p>
+        <p class="font-semibold">{{ copy_label }}</p>
+        <p>Invoice <span class="font-mono">{{ sale.invoice_no }}</span></p>
+        <p>{{ sale.created_at|date:"d M Y H:i" }}</p>
+      </div>
+    </header>
+
+    <section class="mb-3 flex gap-4">
+      <div class="mr-auto">
+        <p class="text-xs text-slate-500">Customer</p>
+        {% if sale.customer %}<p class="font-semibold">{{ sale.customer.name }}</p><p>{{ sale.customer.phone }}</p>{% if sale.customer.address %}<p>{{ sale.customer.address }}</p>{% endif %}
+        {% else %}<p class="font-semibold">Walk-in customer</p>{% endif %}
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-slate-500">Salesman</p>
+        <p>{{ sale.salesman.get_full_name|default:sale.salesman.username }}</p>
+      </div>
+    </section>
+
+    <table class="w-full border-collapse">
+      <thead>
+        <tr class="border-b border-slate-400 text-left">
+          <th class="py-1">Item</th><th class="py-1 text-right">Qty</th><th class="py-1 text-right">Price</th>
+          <th class="py-1 text-right">Discount</th><th class="py-1 text-right">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for i in items %}
+        <tr class="border-b border-slate-200">
+          <td class="py-1">{{ i.product.name }}{% if i.is_free %} (Free){% endif %}</td>
+          <td class="py-1 text-right">{{ i.quantity|floatformat:"-2" }} {{ i.product.get_unit_display }}</td>
+          <td class="py-1 text-right">{{ i.unit_price }}</td>
+          <td class="py-1 text-right">{% if i.line_discount %}-{{ i.line_discount }}{% else %}-{% endif %}</td>
+          <td class="py-1 text-right">{{ i.line_total }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4" class="pt-2 text-right">Subtotal</td><td class="pt-2 text-right">{{ sale.subtotal }}</td></tr>
+        {% if sale.line_discount_total %}<tr><td colspan="4" class="text-right">Item discounts</td><td class="text-right">-{{ sale.line_discount_total }}</td></tr>{% endif %}
+        {% if sale.invoice_discount %}<tr><td colspan="4" class="text-right">Invoice discount</td><td class="text-right">-{{ sale.invoice_discount }}</td></tr>{% endif %}
+        <tr class="font-bold"><td colspan="4" class="text-right">Total (BDT, VAT included)</td><td class="text-right">{{ sale.total }}</td></tr>
+        {% for p in payments %}<tr><td colspan="4" class="text-right">Received by {{ p.get_method_display }}</td><td class="text-right">{{ p.amount }}</td></tr>{% endfor %}
+        {% if received_not_for_this_invoice %}<tr><td colspan="4" class="text-right">Of that, used for older dues / kept as advance</td><td class="text-right">-{{ received_not_for_this_invoice }}</td></tr>{% endif %}
+        {% if other_paid %}<tr><td colspan="4" class="text-right">Paid from advance / other payments</td><td class="text-right">{{ other_paid }}</td></tr>{% endif %}
+        <tr><td colspan="4" class="text-right">Total paid</td><td class="text-right">{{ paid }}</td></tr>
+        <tr class="font-bold"><td colspan="4" class="text-right">Due on this invoice</td><td class="text-right">{{ due }}</td></tr>
+      </tfoot>
+    </table>
+
+    <p class="mt-2 text-right text-xs text-slate-500">Paid and due as at printing, {% now "d M Y H:i" %}.</p>
+    {% if sale.note %}<p class="mt-3">Note: {{ sale.note }}</p>{% endif %}
+
+    <footer class="mt-12 flex justify-between gap-8 text-xs">
+      <p class="w-40 border-t border-slate-400 pt-1 text-center">Customer signature</p>
+      <p class="w-40 border-t border-slate-400 pt-1 text-center">{% if is_office_copy %}Checked by{% else %}Authorised signature{% endif %}</p>
+    </footer>
+    <p class="mt-4 text-center text-xs text-slate-500">Thank you for your purchase.{% if is_office_copy %} Office copy: keep with the shop's records.{% endif %}</p>
+  </main>
+</body>
+</html>

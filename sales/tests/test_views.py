@@ -108,3 +108,72 @@ class PageTests(TestCase):
         self.client.force_login(self.sales_hb)
         r = self.client.get(reverse('customers_list') + '?q=0171100')
         self.assertEqual(list(r.context['customers']), [self.customer])
+
+
+class ReceiptTests(TestCase):
+    """Stage 6: customer receipt and optional office copy, printed on demand."""
+
+    def setUp(self):
+        make_shop(self)
+
+    def receipt(self, user, sale, copy):
+        self.client.force_login(user)
+        return self.client.get(reverse('sales_receipt', args=(sale.pk, copy)))
+
+    def test_both_copies_open_for_every_role_at_the_branch(self):
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                    lines=[Line(self.product, 2)], payments=[('cash', D('100'))])
+        for user in (self.owner, self.mgr_hb, self.acc_hb, self.sales_hb):
+            for copy, label in (('customer', 'Customer copy'), ('office', 'Office copy')):
+                r = self.receipt(user, sale, copy)
+                self.assertEqual(r.status_code, 200, (user.role, copy))
+                self.assertContains(r, label)
+                self.assertContains(r, sale.invoice_no)
+
+    def test_receipt_never_prints_by_itself(self):
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=None,
+                                    lines=[Line(self.product, 1)], payments=[('cash', D('250'))])
+        r = self.receipt(self.sales_hb, sale, 'customer')
+        self.assertContains(r, 'onclick="window.print()"')
+        self.assertEqual(r.content.decode().count('window.print'), 1)  # only behind the button
+        self.assertContains(r, 'Walk-in customer')
+
+    def test_invoice_page_has_both_print_buttons(self):
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=None,
+                                    lines=[Line(self.product, 1)], payments=[('cash', D('250'))])
+        self.client.force_login(self.sales_hb)
+        r = self.client.get(reverse('sales_detail', args=(sale.pk,)))
+        self.assertContains(r, reverse('sales_receipt', args=(sale.pk, 'customer')))
+        self.assertContains(r, reverse('sales_receipt', args=(sale.pk, 'office')))
+
+    def test_other_branch_and_unknown_copy_get_404(self):
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=None,
+                                    lines=[Line(self.product, 1)], payments=[('cash', D('250'))])
+        self.assertEqual(self.receipt(self.sales_sb1, sale, 'customer').status_code, 404)
+        self.assertEqual(self.receipt(self.sales_hb, sale, 'shop').status_code, 404)
+
+    def test_receipt_shows_free_item_discounts_and_due(self):
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                    lines=[Line(self.product, 2), Line(self.pipe, D('1.5'), is_free=True)],
+                                    payments=[('bkash', D('300'))])
+        r = self.receipt(self.sales_hb, sale, 'customer')
+        self.assertContains(r, '(Free)')
+        self.assertContains(r, 'Received by bKash')
+        self.assertEqual(r.context['paid'], D('300.00'))
+        self.assertEqual(r.context['due'], D('200.00'))
+        self.assertEqual(r.context['other_paid'], 0)
+
+    def test_receipt_splits_money_between_this_invoice_advance_and_old_due(self):
+        # Old invoice leaves a due of 100; a later payment of 300 pays it and leaves an advance of 200.
+        old = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                   lines=[Line(self.product, 1)], payments=[('cash', D('150'))])  # due 100
+        services.receive_payment(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                 amount=D('300'), method='cash')  # pays 100, advance 200
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                    lines=[Line(self.product, 2)], payments=[('cash', D('400'))])
+        self.assertEqual(services.amount_paid(old), D('250.00'))
+        r = self.receipt(self.sales_hb, sale, 'customer')
+        # Total 500: 200 from the advance, 300 of today's 400; 100 left as advance.
+        self.assertEqual(r.context['other_paid'], D('200.00'))
+        self.assertEqual(r.context['received_not_for_this_invoice'], D('100.00'))
+        self.assertEqual(r.context['due'], D('0.00'))

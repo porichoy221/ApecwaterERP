@@ -8,7 +8,7 @@ Know who did what, when, and why, for every important action. No silent edits or
 ## What to log
 | Area | Events |
 |---|---|
-| Sales | created, receipt printed, reversed/cancelled |
+| Sales | created, receipt opened for printing (the server cannot see the actual print), reversed/cancelled |
 | Payments and ledger | payment received, allocation, advance applied, reversal |
 | Stock | manual adjustment, transfer sent / received / rejected, opening stock |
 | Purchases | created, supplier payment, reversal |

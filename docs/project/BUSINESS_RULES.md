@@ -1,6 +1,6 @@
 # Business Rules
 
-All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1), section 2 rules 1-5 (IMPLEMENTED, Stage 2: `inventory.services`, tested) and section 7 (IMPLEMENTED, Stage 3: `purchasing.services`, tested) section 3 (IMPLEMENTED, Stage 4: `transfers.services`, tested), and sections 4 (except the receipt, Stage 6, and reversals) and 5 (IMPLEMENTED, Stage 5: `sales.services`, tested). Each is tagged:
+All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1), section 2 rules 1-5 (IMPLEMENTED, Stage 2: `inventory.services`, tested) and section 7 (IMPLEMENTED, Stage 3: `purchasing.services`, tested) section 3 (IMPLEMENTED, Stage 4: `transfers.services`, tested), and sections 4 (except reversals; the receipt is Stage 6) and 5 (IMPLEMENTED, Stage 5: `sales.services`, tested). Each is tagged:
 **[C]** = confirmed requirement. **[P]** = my proposed default, **PENDING CONFIRMATION** by the client.
 Build these rules in `services.py` files (see `CODING_STANDARDS.md`) and cover each with a test.
 
@@ -42,14 +42,15 @@ flowchart TD
     C --> D[Record payments, one or more methods]
     D --> E[Unpaid part becomes customer due at this branch]
     E --> F[Save sale: invoice number, stock out, ledger lines]
-    F --> G{Customer asks for receipt?}
-    G -- yes --> H[Print two copies]
-    G -- no --> I[Done]
+    F --> G[Customer receipt: click Print]
+    G --> H{Office needs a copy?}
+    H -- yes --> J[Office copy: click Print]
+    H -- no --> I[Done]
 ```
 1. **[C]** A sale records branch, salesman, customer, items, quantities, prices, discounts.
 2. **[C]** Stock is validated before saving. Saving and stock deduction happen in **one database transaction**: both succeed or neither does.
 3. **[C]** Invoice numbers are unique. Format: `<branch code>-<6-digit running number>` per branch, for example `HB-000142` (IMPLEMENTED; a locked counter row per branch).
-4. **[C]** The receipt is optional and never blocks saving. Two copies: customer and shop.
+4. **[C]** Receipts never block saving. Two copies: the **customer copy** (money receipt) is needed and the **office copy** is optional. Each prints only when someone clicks its Print button; nothing prints automatically (owner, 2026-12-08; IMPLEMENTED, Stage 6, D-24).
 5. **[C]** A saved sale cannot be edited or cancelled by a salesman. Corrections use a *reversal* (section 9).
 6. **[C]** The unit cost of each item at the time of sale is copied onto the sale line, so later price changes never alter old profit. Cost = the **latest purchase price** of the product (owner, 2026-12-08; D-21); reference buying price if never purchased.
 7. **[C]** Prices include VAT; no separate VAT line (owner, 2026-12-08).
