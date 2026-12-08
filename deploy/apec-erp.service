@@ -1,0 +1,19 @@
+# systemd service: runs the ERP with Gunicorn and restarts it if it stops.
+# Install:  sudo cp deploy/apec-erp.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now apec-erp
+[Unit]
+Description=APEC Water ERP (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=apec
+Group=apec
+WorkingDirectory=/srv/apec-erp/app
+EnvironmentFile=/etc/apec-erp/env
+ExecStart=/srv/apec-erp/venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8000 --workers 3 --timeout 60 \
+    --access-logfile - --error-logfile -
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

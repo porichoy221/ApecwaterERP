@@ -11,7 +11,7 @@
 - **Purchases:** `purchase.created`, `purchase.reversed`, `supplier_payment.created`, `supplier_payment.reversed`.
 - **Expenses:** `expense.created`, `expense.reversed`; **cash:** `cash.closed`.
 - **Master data:** `product.created`, `product.changed` (old and new values, including prices).
-- **Access:** `user.login`, `user.login_failed` (username and IP only, never the password).
+- **Access:** `user.login`, `user.login_failed` (username and IP only, never the password). Behind Nginx the IP comes from the `X-Real-IP` header, only when `DJANGO_BEHIND_PROXY=1` (Stage 11).
 
 **Not logged yet:** user role or branch changes, and branch edits. These are made in the Django admin, which keeps its own history. Payment allocations and advances applied are part of `sale.created` and `payment.received`, not separate entries.
 

@@ -162,6 +162,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Our own User model (must be set before the first migration is ever run)
 AUTH_USER_MODEL = 'accounts.User'
 
+# Behind Nginx every request seems to come from 127.0.0.1. With this on, the
+# real visitor address is taken from the X-Real-IP header that our Nginx
+# config sets (deploy/nginx-apec-erp.conf). Leave it off without Nginx, or
+# anyone could fake their address in the audit log.
+BEHIND_PROXY = get_bool('DJANGO_BEHIND_PROXY', default=False)
+
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'

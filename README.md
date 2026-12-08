@@ -69,11 +69,15 @@ classes in a template or in `tailwind/input.css`.
     customers/     shared customer records (search by phone)
     sales/         sales, invoices, customer payments, ledger, dues and advances; services.py
     common/        shared choices (payment methods); not an app
+    deploy/        server files: Gunicorn/Nginx/systemd config, backup, restore and restore-drill scripts
     templates/     HTML pages (templates/<app>/<page>.html)
     tailwind/      Tailwind source file (input.css); the build writes static/css/app.css
     static/        built CSS (do not edit app.css by hand)
     docs/          requirements, architecture, security, development, deployment
     CLAUDE.md      working rules for AI assistants and developers (read first)
+
+## Put it on a server
+See `docs/deployment/DEPLOYMENT_GUIDE.md` (server setup with the files in `deploy/`) and `docs/security/BACKUP_AND_RECOVERY.md` (daily backups and the restore drill).
 
 ## Test it
     python manage.py test              # needs PostgreSQL; the DB user needs CREATEDB

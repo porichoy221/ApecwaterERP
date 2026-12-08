@@ -148,6 +148,16 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Sale reversal: stock back, money settled, once; only Owner/Manager with a reason; refused while a return waits; page | D-28 |
 | Payment reversal: invoices due again, advance gone, ledger +line, reports and cash closing net; rules; page | D-28 |
 
+## Stage 11 tests (IMPLEMENTED)
+| Test | Protects |
+|---|---|
+| `data_fingerprint` lists every table with rows, highest id and column totals; skips sessions; changes when data changes (`reports/tests/test_fingerprint.py`) | restore drill |
+| Visitor IP in the audit log comes from Nginx's X-Real-IP only when `BEHIND_PROXY` is on; otherwise the header is ignored (`audit/tests/`) | audit trust |
+| Restore drill (`deploy/restore_drill.sh`), run by hand: backup, restore into a new database, fingerprints match | backups (BACKUP_AND_RECOVERY.md) |
+| A restored copy with one stock movement deleted gives a different fingerprint (checked by hand) | drill catches loss |
+| `restore_db.sh` refuses an existing database (checked by hand) | no overwrite |
+| With `DEBUG` off: Nginx + Gunicorn serve the login page and the CSS; `check --deploy` shows only W005/W021 (checked by hand) | deployment |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

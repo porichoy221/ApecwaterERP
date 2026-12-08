@@ -1,0 +1,13 @@
+# systemd job: one database backup. Started every night by apec-erp-backup.timer.
+# Run by hand:  sudo systemctl start apec-erp-backup
+# See results:  journalctl -u apec-erp-backup
+[Unit]
+Description=APEC Water ERP database backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=apec
+Group=apec
+EnvironmentFile=/etc/apec-erp/env
+ExecStart=/bin/sh /srv/apec-erp/app/deploy/backup_db.sh

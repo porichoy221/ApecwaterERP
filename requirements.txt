@@ -3,3 +3,5 @@
 Django==5.2.20
 # PostgreSQL driver. The [binary] extra needs no compiler to install.
 psycopg[binary]==3.3.9
+# Production web server that runs Django on the server (behind Nginx).
+gunicorn==27.0.1
