@@ -67,6 +67,18 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 
 - Role group `User.TRANSFER_ROLES`; the services check role and the right branch side again. A transfer of another branch returns 404.
 
+## Stage 5 as built (IMPLEMENTED, tested)
+| Page / action | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Sales list, invoice | all | own branches | own branch | own branch |
+| New sale (incl. discounts and free items) | any branch | own branches | 403 | own branch |
+| Customers list, customer account (balances of own branches) | all | own branches | own branch | own branch |
+| New/edit customer, receive payment | any branch | own branches | own branch | own branch |
+
+- Role groups: `User.SALES_ROLES`, `User.PAYMENT_ROLES`; services check role and branch again. A sale of another branch returns 404.
+- Salesmen cannot edit or cancel a saved sale (no edit page exists; rows are append-only). Reversal/returns are Stages 7 and 10.
+- No discount limit by role (owner, 2026-12-08); the minimum price still applies.
+
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.
 - A manager with no branch sees an empty list, not an error: validate that branch is set.

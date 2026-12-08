@@ -1,6 +1,6 @@
 # Testing Guide
 
-**Status:** 149 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py`, `inventory/tests/`, `purchasing/tests/` and `transfers/tests/`.
+**Status:** 195 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py`, `inventory/tests/`, `purchasing/tests/`, `transfers/tests/` and `sales/tests/`.
 
 ## Commands
 ```
@@ -73,6 +73,23 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Receive/reject only by the receiving side, cancel only by the sending side; Salesmen allowed, Accountants not | permissions |
 | A round trip leaves the total stock unchanged | consistency |
 | Another branch cannot see the transfer (404) | branch isolation |
+
+## Stage 5 tests (all IMPLEMENTED, `sales/tests/`)
+| Test | Protects |
+|---|---|
+| Totals with item and invoice discounts, percent and amount | D-22 |
+| Price, item discount or invoice discount below the minimum refused; free items exempt and still reduce stock | D-18, D-20 |
+| Not enough stock saves nothing (no sale, no ledger line, no invoice number used) | SA-05 |
+| Invoice numbers run per branch; two simultaneous sales get different numbers | SA-02, C-8 |
+| Unit cost = latest purchase price, else the reference price | D-21 |
+| Unpaid part is a due at this branch only; several methods; overpayment = advance; walk-in must pay in full | PA-02, PA-03, PA-06 |
+| Ledger worked example 5,000 -> 8,000 -> 6,000 -> -4,000, oldest invoice paid first | PA-04, PA-08 |
+| Advance used automatically on the next sale, only at its own branch | PA-05 |
+| A payment at another branch never pays this branch's old due | PA-07 |
+| Balance = dues - advances; allocations never exceed the payment | consistency, C-9 |
+| Two sales of the last unit at once: exactly one succeeds | concurrency |
+| Roles and branch isolation on services and pages | permissions |
+| Sales and ledger lines cannot be edited or deleted; database CHECKs | append-only |
 
 ## What to test in every later stage
 | Kind | Example |

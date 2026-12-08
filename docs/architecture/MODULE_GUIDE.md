@@ -1,6 +1,6 @@
 # Module Guide
 
-Status: `accounts`, `branches`, `dashboard`, `inventory`, `purchasing` and `transfers` are IMPLEMENTED; the rest are PLANNED.
+Status: `accounts`, `branches`, `dashboard`, `inventory`, `purchasing`, `transfers`, `customers` and `sales` are IMPLEMENTED; the rest are PLANNED.
 
 A "module" is a Django app. Each owns its tables, pages and business rules.
 
@@ -12,9 +12,8 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 | `inventory` | Category, Product, Stock, StockMovement; `services.change_stock()` (the only way to change stock), `enter_opening_stock()`, `adjust_stock()`; `seed_demo_inventory` command | branches, accounts (User for `created_by` and role groups) |
 | `purchasing` | Supplier, Purchase, PurchaseItem, SupplierPayment, reversals, SupplierLedgerEntry, `PaymentMethod` choices; `services.create_purchase()`, `pay_supplier()`, `reverse_purchase()`, `reverse_supplier_payment()`, `supplier_balance()`; `seed_demo_purchasing` | inventory, branches, accounts |
 | `transfers` | StockTransfer, StockTransferItem; `services.send_transfer()`, `receive_transfer()`, `reject_transfer()`, `cancel_transfer()` | inventory, branches, accounts |
-| `customers` | Customer | branches |
-| `sales` | Sale, SaleItem, invoice numbers, receipts | inventory, customers, payments |
-| `payments` | Payment, PaymentAllocation, LedgerEntry | customers, branches |
+| `customers` | Customer (shared, phone normalised), list/forms, `seed_demo_customers` | - |
+| `sales` | Sale, SaleItem, InvoiceCounter, CustomerPayment, PaymentAllocation, CustomerLedgerEntry; `services.create_sale()`, `receive_payment()`, `customer_balance()`, `latest_purchase_cost()`; customer account page. (Planned `payments` app merged in here, D-23.) Receipts in Stage 6 | inventory, customers, purchasing (cost), branches, accounts, common |
 | `returns` | SaleReturn and exchanges | sales, inventory, payments |
 | `expenses` | ExpenseCategory, Expense, CashClosing | branches |
 | `reports` | Read-only reports; no tables | all of the above |
@@ -34,7 +33,7 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
   admin.py
   tests.py      # models, services, views; split into a tests/ folder when it grows
 ```
-Project-level folders: `config/` (settings, root URLs), `templates/`, `tailwind/` (CSS source), `static/` (built CSS), `docs/`.
+Project-level folders: `config/` (settings, root URLs), `common/` (shared choices such as `PaymentMethod`; not an app), `templates/`, `tailwind/` (CSS source), `static/` (built CSS), `docs/`.
 
 Later modules that move stock (purchasing, transfers, sales, returns) **must** call `inventory.services.change_stock()` inside their own `transaction.atomic()`; they never touch `Stock` directly.
 

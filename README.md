@@ -1,9 +1,10 @@
-# Apec Water ERP - Stages 1 to 4
+# Apec Water ERP - Stages 1 to 5
 
 Branches, users with roles, login and a dashboard (Stage 1); products, categories,
 per-branch stock, opening stock, adjustments and stock history (Stage 2); suppliers,
 purchases and supplier payments with a company-wide supplier balance (Stage 3); stock
-transfers between branches with receiver confirmation (Stage 4).
+transfers between branches with receiver confirmation (Stage 4); customers, sales,
+invoices, payments, dues and advances (Stage 5).
 
 ## Run it
 You need Python 3.12+ and PostgreSQL (16 or newer recommended).
@@ -27,6 +28,7 @@ You need Python 3.12+ and PostgreSQL (16 or newer recommended).
        python manage.py seed_demo            # demo branches + users (development only)
        python manage.py seed_demo_inventory  # demo products + opening stock (development only)
        python manage.py seed_demo_purchasing # demo suppliers (development only)
+       python manage.py seed_demo_customers  # demo customers (development only)
        python manage.py runserver
 
 Open http://127.0.0.1:8000/ - demo users (owner, manager_hb, accountant_hb, salesman_hb,
@@ -61,6 +63,9 @@ classes in a template or in `tailwind/input.css`.
     inventory/     categories, products, stock, stock movements; services.py changes stock
     purchasing/    suppliers, purchases, supplier payments and ledger; services.py
     transfers/     stock transfers between branches; services.py
+    customers/     shared customer records (search by phone)
+    sales/         sales, invoices, customer payments, ledger, dues and advances; services.py
+    common/        shared choices (payment methods); not an app
     templates/     HTML pages (templates/<app>/<page>.html)
     tailwind/      Tailwind source file (input.css); the build writes static/css/app.css
     static/        built CSS (do not edit app.css by hand)
@@ -81,3 +86,5 @@ classes in a template or in `tailwind/input.css`.
   (company-wide). Purchases and payments are never edited; Owner/Manager reverse them with a reason.
 - A transfer takes stock out of the sender at once; it reaches the receiver only when the receiver
   confirms. Rejected or cancelled transfers return the goods to the sender.
+- A sale saves the invoice, stock out, ledger and payments in one transaction. A customer's due or
+  advance is the sum of their ledger lines per branch; payments pay the oldest invoice first.

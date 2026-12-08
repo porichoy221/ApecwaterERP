@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}New sale - Apec Water{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="panel">
+  <h1 class="page-title">New sale</h1>
+  <p class="mb-4 text-sm text-slate-600">Prices include VAT. Saving checks and reduces stock, creates the invoice number and records the payments. A saved sale cannot be edited.</p>
+  {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>{{ form.branch.label_tag }}{{ form.branch }}{{ form.branch.errors }}</div>
+    <div>{{ form.customer_phone.label_tag }}{{ form.customer_phone }}<p class="help">{{ form.customer_phone.help_text }} <a href="{% url 'customers_create' %}">New customer</a></p>{{ form.customer_phone.errors }}</div>
+  </div>
+</div>
+<div class="panel">
+  <h2 class="mb-1 text-lg font-semibold">Items</h2>
+  <p class="mb-3 text-sm text-slate-600">Leave the price empty to use the normal selling price. The price after discount cannot go below the product's minimum price, except for items ticked "Free".</p>
+  {{ lines.management_form }}
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Product</th><th class="w-28">Qty</th><th class="w-32">Price</th><th class="w-20">Disc.</th><th class="w-28">Discount</th><th class="w-16">Free</th></tr></thead>
+    <tbody>
+    {% for f in lines %}
+      <tr><td>{{ f.product }}{{ f.non_field_errors }}{{ f.product.errors }}</td><td>{{ f.quantity }}{{ f.quantity.errors }}</td>
+          <td>{{ f.unit_price }}{{ f.unit_price.errors }}</td><td>{{ f.discount_kind }}</td><td>{{ f.discount_value }}{{ f.discount_value.errors }}</td>
+          <td class="text-center">{{ f.is_free }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="mt-4 grid max-w-md grid-cols-2 gap-3">
+    <div>{{ form.invoice_discount_kind.label_tag }}{{ form.invoice_discount_kind }}</div>
+    <div>{{ form.invoice_discount_value.label_tag }}{{ form.invoice_discount_value }}{{ form.invoice_discount_value.errors }}</div>
+  </div>
+</div>
+<div class="panel">
+  <h2 class="mb-1 text-lg font-semibold">Payment</h2>
+  <p class="mb-3 text-sm text-slate-600">One line per method (e.g. part cash, part bKash). Any unpaid part becomes the customer's due at this branch; any extra becomes an advance. An earlier advance is used automatically.</p>
+  {{ pays.management_form }}
+  <table class="data-table max-w-lg">
+    <thead><tr><th>Method</th><th>Amount (BDT)</th></tr></thead>
+    <tbody>{% for f in pays %}<tr><td>{{ f.method }}{{ f.non_field_errors }}</td><td>{{ f.amount }}{{ f.amount.errors }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <div class="mt-4">{{ form.note.label_tag }}{{ form.note }}</div>
+  <div class="mt-4 flex gap-2">
+    <button class="btn-primary" type="submit">Save sale</button>
+    <a class="btn" href="{% url 'sales_list' %}">Cancel</a>
+  </div>
+</div>
+</form>
+{% endblock %}

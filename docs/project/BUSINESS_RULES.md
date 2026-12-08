@@ -1,6 +1,6 @@
 # Business Rules
 
-All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1), section 2 rules 1-5 (IMPLEMENTED, Stage 2: `inventory.services`, tested) and section 7 (IMPLEMENTED, Stage 3: `purchasing.services`, tested) and section 3 (IMPLEMENTED, Stage 4: `transfers.services`, tested). Each is tagged:
+All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1), section 2 rules 1-5 (IMPLEMENTED, Stage 2: `inventory.services`, tested) and section 7 (IMPLEMENTED, Stage 3: `purchasing.services`, tested) section 3 (IMPLEMENTED, Stage 4: `transfers.services`, tested), and sections 4 (except the receipt, Stage 6, and reversals) and 5 (IMPLEMENTED, Stage 5: `sales.services`, tested). Each is tagged:
 **[C]** = confirmed requirement. **[P]** = my proposed default, **PENDING CONFIRMATION** by the client.
 Build these rules in `services.py` files (see `CODING_STANDARDS.md`) and cover each with a test.
 
@@ -48,10 +48,13 @@ flowchart TD
 ```
 1. **[C]** A sale records branch, salesman, customer, items, quantities, prices, discounts.
 2. **[C]** Stock is validated before saving. Saving and stock deduction happen in **one database transaction**: both succeed or neither does.
-3. **[C]** Invoice numbers are unique. **[P]** Format: `<branch code>-<running number>`, for example `HB-000142`. `Branch.code` (a planned field) is used for this.
+3. **[C]** Invoice numbers are unique. Format: `<branch code>-<6-digit running number>` per branch, for example `HB-000142` (IMPLEMENTED; a locked counter row per branch).
 4. **[C]** The receipt is optional and never blocks saving. Two copies: customer and shop.
 5. **[C]** A saved sale cannot be edited or cancelled by a salesman. Corrections use a *reversal* (section 9).
-6. **[P]** The unit cost of each item at the time of sale is copied onto the sale line, so later price changes never alter old profit.
+6. **[C]** The unit cost of each item at the time of sale is copied onto the sale line, so later price changes never alter old profit. Cost = the **latest purchase price** of the product (owner, 2026-12-08; D-21); reference buying price if never purchased.
+7. **[C]** Prices include VAT; no separate VAT line (owner, 2026-12-08).
+8. **[C]** Discounts on items and on the whole invoice, each a percentage or a fixed amount (D-22). The minimum price is checked after the item discount, and again on the total after the invoice discount.
+9. **[C]** A walk-in sale (no customer) must be paid in full. Discounts have no limit by role; the minimum price is the only limit. One customer per phone number.
 
 ### Minimum price and free items (confirmed 2026-12-08, built in Stage 5)
 - **[C]** A sale line may not be priced below the product's minimum price (`Product.min_price`, D-18).
@@ -62,7 +65,7 @@ flowchart TD
 - **[C]** Methods: Cash, bKash, Nagad, Rocket, Bank, Card. One sale can use several methods.
 - **[C]** Each branch keeps its own balance for a customer; the customer record itself is shared.
 - **[C]** Old dues can only be paid at the branch where the due exists.
-- **[P]** Balance = sum of ledger lines for (customer, branch). Sale = **+amount** (customer owes more). Payment or advance = **-amount**. Positive means **due**, negative means **advance**.
+- **[C]** Balance = sum of ledger lines for (customer, branch). Sale = **+amount** (customer owes more). Payment or advance = **-amount**. Positive means **due**, negative means **advance**.
 
 Worked example (customer X at branch A):
 | Event | Ledger line | Balance after |
@@ -72,7 +75,7 @@ Worked example (customer X at branch A):
 | Customer pays | -2,000 | 6,000 due |
 | Advance payment | -10,000 | 4,000 advance |
 
-- **[C]** One payment can be allocated across several invoices. **[P]** Default: oldest invoice first, unless the user chooses.
+- **[C]** One payment can be allocated across several invoices. **[P]** Built: oldest invoice first, at the payment's own branch only. A payment taken with a sale pays that sale first, then old dues, then becomes an advance.
 - **[C]** An advance is applied automatically to the next purchase.
 - **[C]** Ledger lines are never edited or deleted; mistakes are reversed with a new line.
 

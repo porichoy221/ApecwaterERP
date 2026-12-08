@@ -44,22 +44,24 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Customers, sales, payments
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| SA-01 | Shared customer database across branches; phone + address; search by phone | Confirmed | PLANNED |
-| SA-02 | Unique invoice numbers | Confirmed | PLANNED (`Branch.code` exists to help build them) |
-| SA-03 | Sale records branch, salesman, customer, items, quantities, prices, discounts | Confirmed | PLANNED |
-| SA-04 | Customer purchase history | Confirmed | PLANNED |
-| SA-05 | Stock validated before a sale completes | Confirmed | PLANNED |
+| SA-01 | Shared customer database across branches; phone + address; search by phone | Confirmed | IMPLEMENTED (Stage 5; phone unique and normalised; search by phone or name; tested) |
+| SA-02 | Unique invoice numbers | Confirmed | IMPLEMENTED (`<branch code>-000001` per branch, locked counter + unique; concurrency tested) |
+| SA-03 | Sale records branch, salesman, customer, items, quantities, prices, discounts | Confirmed | IMPLEMENTED (Stage 5; tested) |
+| SA-04 | Customer purchase history | Confirmed | IMPLEMENTED (customer account page: invoices and ledger) |
+| SA-05 | Stock validated before a sale completes | Confirmed | IMPLEMENTED (same transaction as the sale; last-unit concurrency tested) |
 | SA-06 | Two-copy receipt, printed only when requested | Confirmed | PLANNED |
-| SA-07 | Every product has a fixed minimum price; a sale may not go below it | Confirmed (owner, 2026-12-08) | PLANNED (Stage 5; `Product.min_price` IMPLEMENTED in Stage 2), D-18 |
-| SA-08 | Free items: any salesman may give an item free; stock goes down; the receipt shows the normal price and a discount of the same amount; no reason required; no separate report | Confirmed (owner, 2026-12-08) | PLANNED (Stage 5), D-20 |
-| PA-01 | Methods: Cash, bKash, Nagad, Rocket, Bank, Card | Confirmed | PLANNED |
-| PA-02 | Several payment methods in one sale | Confirmed | PLANNED |
-| PA-03 | Partial payments; customer due and advance | Confirmed | PLANNED |
-| PA-04 | One payment allocated across several invoices | Confirmed | PLANNED |
-| PA-05 | Advance applied to future purchases | Confirmed | PLANNED |
-| PA-06 | Each branch keeps its own customer due | Confirmed | PLANNED |
-| PA-07 | Old branch dues payable only at the branch that owns the due | Confirmed | PLANNED |
-| PA-08 | Proper transaction ledger | Confirmed | PLANNED |
+| SA-07 | Every product has a fixed minimum price; a sale may not go below it | Confirmed (owner, 2026-12-08) | IMPLEMENTED (line and invoice discounts checked; tested), D-18 |
+| SA-08 | Free items: any salesman may give an item free; stock goes down; the receipt shows the normal price and a discount of the same amount; no reason required; no separate report | Confirmed (owner, 2026-12-08) | IMPLEMENTED (on the invoice page; printing is Stage 6; tested), D-20 |
+| SA-09 | Discounts per item and per invoice, as a percentage or a fixed amount | Confirmed (owner, 2026-12-08; percent-or-amount reading to confirm) | IMPLEMENTED (tested), D-22 |
+| SA-10 | Walk-in sale without a customer, paid in full | Confirmed (owner, 2026-12-08) | IMPLEMENTED (tested) |
+| PA-01 | Methods: Cash, bKash, Nagad, Rocket, Bank, Card | Confirmed | IMPLEMENTED (`common.choices.PaymentMethod`) |
+| PA-02 | Several payment methods in one sale | Confirmed | IMPLEMENTED (tested) |
+| PA-03 | Partial payments; customer due and advance | Confirmed | IMPLEMENTED (tested) |
+| PA-04 | One payment allocated across several invoices | Confirmed | IMPLEMENTED (oldest invoice first; tested) |
+| PA-05 | Advance applied to future purchases | Confirmed | IMPLEMENTED (automatic on the next sale at that branch; tested) |
+| PA-06 | Each branch keeps its own customer due | Confirmed | IMPLEMENTED (ledger per customer and branch; tested) |
+| PA-07 | Old branch dues payable only at the branch that owns the due | Confirmed | IMPLEMENTED (a payment only pays that branch's invoices; tested) |
+| PA-08 | Proper transaction ledger | Confirmed | IMPLEMENTED (`CustomerLedgerEntry`, append-only; worked example tested) |
 
 ## Returns and exchanges
 | ID | Requirement | Req | Build |
@@ -79,7 +81,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | EX-05 | Daily cash closing | Confirmed | PLANNED |
 | EX-06 | Employee salary payments | Confirmed | PLANNED |
 | EX-07 | Balance Sheet | Deferred | Not planned for MVP |
-| EX-08 | VAT | Confirmed in scope; **rates/workflow PENDING CONFIRMATION** | PLANNED |
+| EX-08 | VAT | **Resolved 2026-12-08:** VAT is included in product prices; no separate VAT line | IMPLEMENTED (receipts say "VAT included"), D-21 |
 
 ## Reports
 | ID | Requirement | Req | Build |
@@ -115,15 +117,15 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | C-5 | `DEBUG` and `SECRET_KEY` fallbacks | Production must fail to start if they are missing (`SECURITY_GUIDE.md`). **Resolved 2026-12-08:** DEBUG defaults to off; no fallback secret key. |
 | C-6 | Which tables carry a `branch` | Data that belongs to one branch (stock, sales, payments, ledger lines, expenses, cash closings, transfers) has a `branch` foreign key. Shared master data has no branch: `Category`, `Product`, `Customer`, `Supplier`. **Resolved 2026-12-08:** supplier balances are company-wide (D-19); purchases and payments still record their branch. |
 | C-7 | Where "in transit" stock lives during a transfer | `Stock` holds only per-branch quantities. **Resolved (Stage 4):** in-transit = items of pending `StockTransfer` rows; no extra stock table. |
-| C-8 | Invoice numbers without duplicates | `<branch code>-<running number>` needs a per-branch counter row locked with `select_for_update()` inside the sale transaction, plus `unique=True` as the last guard. Decide before Stage 5. |
-| C-9 | "Allocations never exceed the payment" | A database constraint cannot sum several rows; enforce it in the payment service (inside the transaction) and test it. |
+| C-8 | Invoice numbers without duplicates | `<branch code>-<running number>` needs a per-branch counter row locked with `select_for_update()` inside the sale transaction, plus `unique=True` as the last guard. **Resolved (Stage 5):** `InvoiceCounter` per branch, locked; `Sale.invoice_no` unique. |
+| C-9 | "Allocations never exceed the payment" | A database constraint cannot sum several rows; enforce it in the payment service (inside the transaction) and test it. **IMPLEMENTED (Stage 5):** allocations are made only from a payment's unallocated part, under a lock on the customer row; tested. |
 | C-10 | Head Office expenses | Nullable `branch` (null = Head Office) or a flag. Decide before Stage 8. |
 
 ## Open questions for the client (PENDING CONFIRMATION)
-1. **VAT:** registered? rate(s)? which items? invoice format and BIN? (accountant)
-2. **Cost method for profit:** average cost, latest purchase price, or FIFO?
-3. **Discounts:** per line, per invoice, or both? Any limit by role?
-4. **Payment allocation:** automatic oldest-invoice-first, or chosen by the user?
+1. **VAT:** Resolved 2026-12-08: included in product prices (D-21).
+2. **Cost method for profit:** Resolved 2026-12-08: latest purchase price (D-21).
+3. **Discounts:** Resolved 2026-12-08: per item and per invoice, percent or fixed amount (D-22). No limit by role (owner, 2026-12-08).
+4. **Payment allocation:** automatic oldest-invoice-first is built (default); should the user be able to choose?
 5. **Exchange where the new item is cheaper:** refund cash, or credit as advance?
 6. **Returns:** always back to sellable stock, or is a "damaged" outcome needed? Which branch receives the stock?
 7. **Employees:** full employee records and payroll, or only salary expense entries?
@@ -135,3 +137,5 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 13. **Minimum price** (D-18): may an Owner or Manager override it on one sale?
 14. **Supplier advance:** paying a supplier more than we owe is refused for now. Is advance payment to suppliers needed?
 15. **VAT on purchases:** not recorded yet (see question 1).
+16. **Walk-in sales:** Resolved 2026-12-08: allowed without a customer, paid in full.
+17. **Customer phone:** Resolved 2026-12-08: one customer per phone number.

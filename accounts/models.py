@@ -40,6 +40,11 @@ class User(AbstractUser):
     # Stage 4 (owner, 2026-12-08): send, receive, reject and cancel stock
     # transfers, at their own branches (Owner: any). Accountants only VIEW.
     TRANSFER_ROLES = (Role.OWNER, Role.MANAGER, Role.SALESMAN)
+    # Stage 5: who may make sales, and who may receive customer payments and
+    # add customers (PERMISSIONS.md matrix). Everyone may VIEW their
+    # branches' sales and customers.
+    SALES_ROLES = (Role.OWNER, Role.MANAGER, Role.SALESMAN)
+    PAYMENT_ROLES = (Role.OWNER, Role.MANAGER, Role.ACCOUNTANT, Role.SALESMAN)
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SALESMAN)
     branch = models.ForeignKey(
@@ -122,6 +127,14 @@ class User(AbstractUser):
     def can_transfer(self):
         """Used by the menu and pages: may send and decide stock transfers."""
         return self.role in self.TRANSFER_ROLES
+
+    @property
+    def can_sell(self):
+        return self.role in self.SALES_ROLES
+
+    @property
+    def can_receive_payment(self):
+        return self.role in self.PAYMENT_ROLES
 
     @property
     def can_view_branch_list(self):
