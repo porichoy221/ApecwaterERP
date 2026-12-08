@@ -14,9 +14,10 @@ python manage.py sqlmigrate <app> <number>   # SQL a migration will run
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | **403 Forbidden** on an Owner/Manager page | User's role is wrong | Check `user.role` in admin or shell |
-| Admin account gets 403 though it is "superuser" | Django's `createsuperuser` gave the default role (Salesman) | Set the role to Owner; see `../security/PERMISSIONS.md` |
+| Admin account gets 403 though it is "superuser" | Django's `createsuperuser` gave the default role (Salesman) | Fixed since 2026-12-08 (`createsuperuser` now makes an Owner). For an older account, set the role to Owner in admin or shell |
 | Manager sees an empty list | Manager has no branch, so the branch filter matches nothing | Assign a branch |
 | `no such table` | Migrations not applied | `python manage.py migrate` |
+| `IntegrityError` ... `non_owner_must_have_branch` | A Manager/Accountant/Salesman was saved without a branch | Choose a branch, or set role Owner |
 | `IntegrityError` on the head-branch constraint | A second branch was marked head | Untick `is_head` on the new branch |
 | `ProtectedError` deleting a branch | Users still belong to it (`PROTECT`) | Reassign or deactivate users; prefer `is_active=False` |
 | "Method not allowed" on logout | Logout must be POST in Django 5 | Use a form button, not a plain link |

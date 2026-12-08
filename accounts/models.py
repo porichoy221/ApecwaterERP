@@ -1,6 +1,20 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
 from django.db import models
+
+
+class AppUserManager(UserManager):
+    """Django's normal user manager, with one safety change.
+
+    `python manage.py createsuperuser` calls `create_superuser()`. Django's
+    version would give the new user the default role (Salesman) and no branch,
+    so the person who owns the system would get "403 Forbidden" on Owner pages.
+    Here a superuser is always created as an Owner.
+    """
+
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('role', User.Role.OWNER)
+        return super().create_superuser(username, email, password, **extra_fields)
 
 
 class User(AbstractUser):
@@ -18,6 +32,20 @@ class User(AbstractUser):
         on_delete=models.PROTECT, related_name='users',
         help_text="Leave empty only for the Owner (who can see every branch).",
     )
+
+    objects = AppUserManager()
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            # Database-level rule: every user except the Owner belongs to a
+            # branch. `clean()` below gives a friendly message in forms, but
+            # code that calls `create_user()` skips `clean()`; this constraint
+            # cannot be skipped.
+            models.CheckConstraint(
+                condition=models.Q(role='owner') | models.Q(branch__isnull=False),
+                name='non_owner_must_have_branch',
+            ),
+        ]
 
     def clean(self):
         super().clean()

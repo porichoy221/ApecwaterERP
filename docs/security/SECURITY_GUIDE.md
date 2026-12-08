@@ -17,7 +17,7 @@ Running `DJANGO_DEBUG=0 python manage.py check --deploy` on a default Django pro
 - `DJANGO_DEBUG` must default to **off**, and a missing `DJANGO_SECRET_KEY` must stop the app in production. Do not ship a development fallback.
 - Consider protection against repeated password guessing (lockout or rate limit) and two-factor login for the Owner.
 - Move `/admin/` to a non-default address or restrict it.
-- Demo or seed data and shared demo passwords are development-only; never load them in production.
+- Demo or seed data and shared demo passwords are development-only; never load them in production. (`seed_demo` refuses to run when `DEBUG` is off: IMPLEMENTED.)
 - Password reset by e-mail needs an e-mail backend configured; do not assume it works.
 - Audit log and backups: `AUDIT_LOGGING.md`, `BACKUP_AND_RECOVERY.md`.
 

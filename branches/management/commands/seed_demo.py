@@ -1,4 +1,5 @@
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import User
 from branches.models import Branch
@@ -10,6 +11,13 @@ class Command(BaseCommand):
     help = "Create demo branches and demo users (development only)."
 
     def handle(self, *args, **options):
+        # Safety: demo users share a published password, so they must never
+        # exist on a real (production) database. DEBUG is off in production.
+        if not settings.DEBUG:
+            raise CommandError(
+                "seed_demo only runs when DJANGO_DEBUG=1 (development). "
+                "Never load demo data on a production database."
+            )
         head, _ = Branch.objects.get_or_create(
             code='HB', defaults={'name': 'Head Branch', 'is_head': True})
         sb1, _ = Branch.objects.get_or_create(code='SB1', defaults={'name': 'Sub-branch 1'})

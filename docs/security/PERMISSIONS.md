@@ -35,7 +35,7 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 | Audit log | V | V own | - | - |
 
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
-- Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. Provide a safe way to create the first Owner (custom command, or set the role immediately after).
+- Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.
 - A manager with no branch sees an empty list, not an error: validate that branch is set.
 - Deleting a branch with users must be blocked (`PROTECT`); deactivate instead.
 

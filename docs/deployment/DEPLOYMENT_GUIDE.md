@@ -31,7 +31,7 @@ Keep them in a file readable only by the application user (for example loaded by
 4. Set the environment variables.
 5. `python manage.py migrate`
 6. `python manage.py collectstatic` (after `STATIC_ROOT` exists)
-7. Create the first user: `python manage.py createsuperuser`, then make sure its role is Owner (see `../security/PERMISSIONS.md`). Never load demo data on a production database.
+7. Create the first user: `python manage.py createsuperuser`. It is created with role Owner automatically. Never load demo data on a production database (`seed_demo` refuses to run when `DEBUG` is off).
 8. Run Gunicorn as a service, for example: `gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3`
 9. Configure Nginx to proxy to Gunicorn and serve static files; enable HTTPS with a certificate.
 10. `python manage.py check --deploy` (with the production variables) shows no warnings except W005 and W021 (HSTS subdomains/preload). Those two are deliberate until the domain and its subdomains are known.

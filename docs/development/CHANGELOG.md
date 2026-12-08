@@ -2,6 +2,13 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 1 preparation, step 3: safe Owner creation and branch rule
+- `accounts/models.py`: new `AppUserManager`; `createsuperuser` now creates role **Owner** (before: Salesman, who got 403).
+- `accounts/models.py`: database CHECK constraint `non_owner_must_have_branch` (migration `accounts/0002_owner_role_and_branch_rule`). Before, only `clean()` checked it, and `create_user()` skips `clean()`.
+- `seed_demo` now refuses to run when `DEBUG` is off, so demo users with a shared password cannot reach production.
+- Tests: 8 new (6 in `accounts/tests.py`, 2 in `branches/tests.py`). 17 tests pass on PostgreSQL 16.
+- Upgrade note: migration 0002 fails if an existing database already holds a non-owner user without a branch. Give that user a branch or role Owner first.
+
 ## 2026-12-08 - Stage 1 preparation, step 2: configuration and PostgreSQL
 - `config/env.py` (new): reads settings from environment variables and an optional `.env` file, with no extra package.
 - `config/settings.py`: `DEBUG` now defaults to **off**; no fallback secret key (the app refuses to start without one); database switched from SQLite to **PostgreSQL** read from `DB_*` variables; added `STATIC_ROOT`, `MEDIA_ROOT`, `STORAGES`, `CSRF_TRUSTED_ORIGINS`; HTTPS redirect, secure cookies and HSTS turn on automatically when `DEBUG` is off.

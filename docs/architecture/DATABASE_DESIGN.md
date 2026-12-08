@@ -20,7 +20,7 @@ Constraint: a **partial unique constraint** on `is_head` where `is_head = True` 
 | `role` | CharField, choices | owner, manager, accountant, salesman |
 | `branch` | ForeignKey to Branch | nullable (Owner only); `on_delete=PROTECT` |
 
-Rules: non-owner must have a branch (model `clean()`); the first Owner must be created by a safe command, because Django's default `createsuperuser` skips `clean()` and uses the default role. **PENDING:** one branch per user, or several for managers (C-1).
+Rules: non-owner must have a branch (model `clean()` for forms **and** database CHECK constraint `non_owner_must_have_branch`, IMPLEMENTED). `createsuperuser` always creates an Owner (custom manager `AppUserManager`, IMPLEMENTED). **PENDING:** one branch per user, or several for managers (C-1).
 
 ```mermaid
 erDiagram

@@ -1,14 +1,18 @@
-# Testing Guide (PLANNED - no tests exist yet)
+# Testing Guide
 
-## Commands to use once the project exists
+**Status:** 17 tests exist and pass on PostgreSQL (2026-12-08): `branches/tests.py` and `accounts/tests.py`.
+
+## Commands
 ```
 python manage.py test                                    # everything
 python manage.py test branches                           # one app
 python manage.py test branches.tests.SomeClass.test_name # one test
 ```
+Tests need PostgreSQL and a database user with permission to create databases (`CREATEDB`), because Django creates and deletes a temporary test database each run.
+
 Django builds a temporary empty database per run, so tests never touch real or demo data. Run tests against PostgreSQL (the production database); row-locking and concurrency behave differently on SQLite.
 
-## Stage 1 tests to write (these worked as a checklist in a discarded prototype)
+## Stage 1 tests (all IMPLEMENTED)
 | Test | Protects |
 |---|---|
 | Second head branch is rejected by the database | one head branch |
@@ -19,7 +23,9 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Owner sees all branches; manager sees only own | branch scoping |
 | Salesman gets 403 on the branch list | role check |
 | Login redirects to the dashboard | authentication |
-| First-Owner creation gives role Owner | pitfall in `PERMISSIONS.md` |
+| First-Owner creation gives role Owner (IMPLEMENTED) | pitfall in `PERMISSIONS.md` |
+| Database rejects a non-owner without a branch (IMPLEMENTED) | user rule |
+| `seed_demo` refuses to run when `DEBUG` is off (IMPLEMENTED) | no demo data in production |
 
 ## What to test in every later stage
 | Kind | Example |

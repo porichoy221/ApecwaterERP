@@ -97,6 +97,6 @@ Worked example (customer X at branch A):
 |---|---|
 | Only one head branch | database partial unique constraint on `Branch.is_head` |
 | Branch names and codes unique | `unique=True` |
-| Every non-owner user must have a branch | model `clean()` **and** a custom superuser command (Django's default `createsuperuser` skips `clean()`) |
+| Every non-owner user must have a branch | model `clean()` (friendly form message) **and** database CHECK constraint `non_owner_must_have_branch`; `createsuperuser` creates an Owner. IMPLEMENTED |
 | A branch with users cannot be deleted | `on_delete=PROTECT` on `User.branch` |
 | Owner sees all branches, a manager only their own | branch filter in every queryset |

@@ -108,7 +108,7 @@ Source: the confirmed business requirements agreed with the client. **Nothing is
 | C-1 | "Managers access assigned branches" (plural): one branch per user, or several? | A single `User.branch` field cannot express several. Decide before the first migration; changing later is costly. |
 | C-2 | PostgreSQL in production | Use PostgreSQL in development too, so stock locking behaves as in production (`DECISIONS.md` D-06). |
 | C-3 | Tailwind CSS vs plain CSS | Decide before building many pages (`DECISIONS.md` D-10). |
-| C-4 | Django's default `createsuperuser` skips model validation and gives the default role | Provide a safe way to create the first Owner (`PERMISSIONS.md`). Found while prototyping Stage 1. |
+| C-4 | Django's default `createsuperuser` skips model validation and gives the default role | Provide a safe way to create the first Owner (`PERMISSIONS.md`). Found while prototyping Stage 1. **IMPLEMENTED 2026-12-08:** `accounts.models.AppUserManager` makes `createsuperuser` create an Owner, and the database constraint `non_owner_must_have_branch` rejects any non-owner without a branch. |
 | C-5 | `DEBUG` and `SECRET_KEY` fallbacks | Production must fail to start if they are missing (`SECURITY_GUIDE.md`). |
 
 ## Open questions for the client (PENDING CONFIRMATION)

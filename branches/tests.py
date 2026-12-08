@@ -1,6 +1,9 @@
+from io import StringIO
+
 from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -64,3 +67,16 @@ class AccessTests(TestCase):
     def test_login_works(self):
         r = self.client.post(reverse('login'), {'username': 'owner', 'password': 'x'})
         self.assertRedirects(r, reverse('dashboard'))
+
+
+class SeedDemoSafetyTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_seed_demo_refuses_to_run_in_production(self):
+        with self.assertRaises(CommandError):
+            call_command('seed_demo', stdout=StringIO())
+        self.assertFalse(User.objects.exists())
+
+    @override_settings(DEBUG=True)
+    def test_seed_demo_works_in_development(self):
+        call_command('seed_demo', stdout=StringIO())
+        self.assertEqual(User.objects.get(username='owner').role, User.Role.OWNER)

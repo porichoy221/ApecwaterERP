@@ -25,7 +25,7 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 **Why:** one deployable unit is simple to run, debug and back up; apps keep code organised. **Alternative:** microservices - more moving parts and no benefit at this size. **Trade-off:** all modules share one database; discipline (dependency rules in `MODULE_GUIDE.md`) keeps them separate.
 
 ## D-03 Custom user model
-**Why:** Django cannot cleanly switch user models after the first migration; adding `role` and `branch` later would be painful. **Trade-off:** none worth noting; it costs a few lines now. **Remember:** also provide a safe first-Owner creation, because Django's default `createsuperuser` skips validation and uses the default role.
+**Why:** Django cannot cleanly switch user models after the first migration; adding `role` and `branch` later would be painful. **Trade-off:** none worth noting; it costs a few lines now. **Remember:** also provide a safe first-Owner creation, because Django's default `createsuperuser` skips validation and uses the default role. **IMPLEMENTED 2026-12-08:** `accounts.models.AppUserManager` makes `createsuperuser` create an Owner, and the database constraint `non_owner_must_have_branch` rejects any non-owner without a branch.
 
 ## D-04 One head branch by constraint
 **Why:** a rule that must never break belongs in the database, so no code path or admin edit can violate it. **Alternative:** a Python check only (can be bypassed). Verified in a discarded prototype: the constraint worked.
