@@ -8,7 +8,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 |---|---|---|---|
 | BR-01 | 1 head branch and 2 sub-branches at launch | Confirmed | PLANNED |
 | BR-02 | More branches can be added without code changes | Confirmed | IMPLEMENTED (admin; tested) |
-| BR-03 | Each branch has separate inventory | Confirmed | PLANNED |
+| BR-03 | Each branch has separate inventory | Confirmed | IMPLEMENTED (`Stock` per branch; tested) |
 | BR-04 | Owner sees all branches | Confirmed | IMPLEMENTED (branch list; tested) |
 | BR-05 | Managers access their assigned branch(es) | Confirmed | IMPLEMENTED (main branch + `extra_branches`; tested) |
 | BR-06 | Branch-to-branch stock transfer; receiver confirms before stock becomes available | Confirmed | PLANNED |
@@ -26,12 +26,12 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Products and inventory
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| PR-01 | Products and categories; models, units, quantity variations, prices | Confirmed | PLANNED |
-| PR-02 | Branch-wise stock; opening stock entry | Confirmed | PLANNED |
-| PR-03 | Stock movement history | Confirmed | PLANNED |
-| PR-04 | Purchases increase stock, sales decrease it | Confirmed | PLANNED |
-| PR-05 | Manual adjustment needs a reason | Confirmed | PLANNED |
-| PR-06 | Prevent negative stock | Confirmed | PLANNED |
+| PR-01 | Products and categories; models, units, quantity variations, prices | Confirmed | IMPLEMENTED (code, model, unit, prices; tested). "Quantity variations" (e.g. 5 L vs 20 L) are separate products for now: PENDING CONFIRMATION |
+| PR-02 | Branch-wise stock; opening stock entry | Confirmed | IMPLEMENTED (once per branch and product; tested) |
+| PR-03 | Stock movement history | Confirmed | IMPLEMENTED (append-only `StockMovement`, history page; tested) |
+| PR-04 | Purchases increase stock, sales decrease it | Confirmed | PLANNED (Stages 3 and 5; they will call `change_stock()`) |
+| PR-05 | Manual adjustment needs a reason | Confirmed | IMPLEMENTED (service + database CHECK; tested) |
+| PR-06 | Prevent negative stock | Confirmed | IMPLEMENTED (service + row lock + database CHECK; concurrency tested) |
 | PR-07 | Serial number / warranty tracking | Not currently required | Not planned |
 
 ## Purchases and suppliers
@@ -100,7 +100,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | NF-01 | Modular monolith, readable code, tests | PLANNED |
 | NF-02 | Environment-based configuration, no hardcoded paths/IPs/credentials | IMPLEMENTED (`config/env.py`, `.env.example`) |
 | NF-03 | PostgreSQL in production | IMPLEMENTED (used in development and tests too) |
-| NF-04 | Tailwind CSS, responsive UI | PLANNED |
+| NF-04 | Tailwind CSS, responsive UI | IMPLEMENTED (Tailwind v4; pages checked at desktop width) |
 
 ## Design points to settle before coding
 | # | Point | Why it matters |
@@ -127,3 +127,5 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 8. **Cash closing:** is opening cash the previous day's counted cash? Who signs it off?
 9. ~~**Manager scope:** one branch or several?~~ **Answered 2026-12-08: several** (D-16).
 10. **Launch date:** not recorded anywhere; the roadmap uses relative weeks until it is fixed.
+11. **Quantities:** is anything sold by metre or litre (would need decimal quantities, `DECISIONS.md` D-17)? "Quantity variations" in PR-01: separate products (current), or variants of one product?
+12. **Who sees buying prices:** currently Owner and Manager only.

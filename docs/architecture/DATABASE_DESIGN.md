@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`, `accounts/0002`). Everything under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migration `inventory/0001`). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -30,6 +30,49 @@ erDiagram
     BRANCH ||--o{ USER : "main branch (nullable for Owner)"
     BRANCH }o--o{ USER : "extra branches (Managers)"
 ```
+
+## Inventory models (IMPLEMENTED, Stage 2, app `inventory`)
+
+### `Category` (shared, no branch)
+| Field | Type | Notes |
+|---|---|---|
+| `name` | CharField(100) | unique |
+| `is_active` | Boolean | deactivate instead of deleting |
+| `created_at` | DateTime | automatic |
+
+### `Product` (shared, no branch)
+| Field | Type | Notes |
+|---|---|---|
+| `code` | CharField(30) | unique |
+| `name` | CharField(150) | |
+| `category` | FK Category | `PROTECT` |
+| `model_name` | CharField(60) | optional manufacturer model |
+| `unit` | choices | pcs, set, box, pkt, roll |
+| `buying_price`, `selling_price` | Decimal(12,2) | CHECK >= 0; buying price is a reference only (real costs come from purchases) |
+| `is_active` | Boolean | deactivate instead of deleting |
+| `created_at`, `updated_at` | DateTime | automatic |
+
+### `Stock` (per branch)
+| Field | Type | Notes |
+|---|---|---|
+| `branch`, `product` | FK | `PROTECT`; **unique together** (`one_stock_row_per_branch_product`) |
+| `quantity` | Integer | **CHECK >= 0** (`stock_quantity_not_negative`); whole units (D-17) |
+| `updated_at` | DateTime | automatic |
+
+Changed **only** by `inventory.services.change_stock()`.
+
+### `StockMovement` (per branch, append-only)
+| Field | Type | Notes |
+|---|---|---|
+| `branch`, `product` | FK | `PROTECT` |
+| `movement_type` | choices | opening, adjustment (used now); purchase, transfer_out, transfer_in, sale, return (later stages) |
+| `quantity_change` | Integer | + in / - out; CHECK != 0 |
+| `quantity_after` | Integer | stock right after; CHECK >= 0 |
+| `reason` | Text | CHECK not empty for adjustments |
+| `created_by` | FK User | `PROTECT` |
+| `created_at` | DateTime | automatic; index (branch, product, created_at) |
+
+Partial unique constraint `one_opening_per_branch_product`: opening stock only once per branch and product. `save()` refuses updates; `delete()` and queryset `update()`/`delete()` refuse.
 
 ## Business models
 
@@ -65,9 +108,7 @@ erDiagram
 
 | Model | Purpose | Key constraints |
 |---|---|---|
-| `Category`, `Product` | Catalogue: model, unit, selling price, buying price | product code unique |
-| `Stock` | Current quantity per (branch, product) | **unique (branch, product)**; **CHECK quantity >= 0** |
-| `StockMovement` | Every change: opening, purchase, sale, transfer out/in, return, adjustment; with quantity, reason, reference | never updated or deleted |
+| `Category`, `Product`, `Stock`, `StockMovement` | IMPLEMENTED, see above | |
 | `Supplier`, `Purchase`, `PurchaseItem`, `SupplierPayment` | Buying and supplier balances | |
 | `StockTransfer`, `StockTransferItem` | from_branch, to_branch, status (pending/received/rejected), sent_by, confirmed_by | from_branch != to_branch |
 | `Customer` | Shared across branches: name, phone, address | phone unique (**PENDING:** can two customers share a phone?) |

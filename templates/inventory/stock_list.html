@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Stock - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Stock{% if selected_branch %} at {{ selected_branch }}{% endif %}</h1>
+    <a class="btn" href="{% url 'inventory_movements' %}{% if selected_branch %}?branch={{ selected_branch.pk }}{% endif %}">History</a>
+    {% if user.can_change_stock %}
+      <a class="btn" href="{% url 'inventory_opening' %}">Opening stock</a>
+      <a class="btn-primary" href="{% url 'inventory_adjust' %}">Adjust stock</a>
+    {% endif %}
+  </div>
+  {% include 'inventory/_branch_filter.html' with show_search=True %}
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Branch</th><th>Code</th><th>Product</th><th class="num">Quantity</th><th>Unit</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ row.branch }}</td><td class="font-mono">{{ row.product.code }}</td><td>{{ row.product.name }}</td>
+        <td class="num {% if row.quantity == 0 %}text-red-700 font-semibold{% endif %}">{{ row.quantity }}</td>
+        <td>{{ row.product.get_unit_display }}</td>
+        <td><a href="{% url 'inventory_movements' %}?branch={{ row.branch_id }}&product={{ row.product_id }}">History</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">No stock recorded yet{% if user.can_change_stock %}. Start with "Opening stock"{% endif %}.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

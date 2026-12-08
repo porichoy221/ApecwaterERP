@@ -2,6 +2,17 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 2: products and inventory
+- **Tailwind CSS v4 added** (D-10 now IMPLEMENTED). Source `tailwind/input.css`; the built `static/css/app.css` is committed so servers and CI need no build tool. Build command in `README.md` ("Styling"). Stage 1 pages restyled; flash messages shown on every page.
+- **New app `inventory`** (migration `inventory/0001`): `Category`, `Product` (shared by all branches, no branch field), `Stock` (one row per branch and product) and `StockMovement` (append-only history).
+- **Database rules:** stock quantity >= 0; one stock row per (branch, product); prices >= 0; product code unique; one opening-stock movement per (branch, product); an adjustment must have a reason; a movement's change is never 0. Movements cannot be edited or deleted (model and queryset refuse).
+- **`inventory/services.py`:** `change_stock()` is the only function that changes stock: one transaction, row lock (`select_for_update`), refuses to go below zero, always writes a movement. `enter_opening_stock()` and `adjust_stock()` use it and check permission again (Owner, or Manager at their own branches).
+- **Pages:** Stock (per branch, filter by branch and product), Stock history, Products (search), Categories, New/Edit product and category, Opening stock, Adjust stock. Menu links Stock and Products. Salesmen and Accountants see selling prices but not buying prices.
+- `User.CATALOGUE_EDIT_ROLES`, `User.STOCK_CHANGE_ROLES`, `user.can_edit_catalogue`, `user.can_change_stock`, `user.can_work_at_branch(branch)`.
+- Admin: categories and products editable (no delete); stock and movements read-only.
+- `python manage.py seed_demo_inventory` (development only): demo categories, products and opening stock, entered through the service.
+- 46 new tests (73 in total) pass on PostgreSQL 16, including a two-thread test where two people take the last unit at the same time: exactly one succeeds. Without the row lock this test fails (checked).
+
 ## 2026-12-08 - Managers can have several branches (owner decision C-1)
 - `User.extra_branches` (new, migration `accounts/0003`): other branches a Manager looks after. `User.branch` stays as the required main branch.
 - `User.visible_branch_ids()` (new) and `Branch.objects.visible_to(user)` now include a Manager's extra branches. Extra branches are ignored for other roles.

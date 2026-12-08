@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'accounts',
     'branches',
     'dashboard',
+    'inventory',
 ]
 
 MIDDLEWARE = [

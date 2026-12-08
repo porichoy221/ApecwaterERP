@@ -56,7 +56,7 @@ Every table holding branch data carries a `branch` foreign key, and every query 
 - **Configuration:** from environment variables only; no hardcoded paths, IPs or credentials.
 - **Time:** timezone-aware, `Asia/Dhaka`.
 - **Money:** `Decimal` only.
-- **Frontend:** Django Templates; Tailwind CSS DECIDED, not yet added (`DECISIONS.md` D-10).
+- **Frontend:** Django Templates; Tailwind CSS v4 (`DECISIONS.md` D-10, IMPLEMENTED in Stage 2).
 
 ## Planned URL areas
 `/` dashboard, `/branches/`, `/inventory/`, `/purchases/`, `/transfers/`, `/customers/`, `/sales/`, `/returns/`, `/expenses/`, `/reports/`, `/audit/`, `/accounts/` (login, logout, password change), `/admin/` (restricted).

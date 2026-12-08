@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Products - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Products</h1>
+    {% if user.can_edit_catalogue %}
+      <a class="btn" href="{% url 'inventory_categories' %}">Categories</a>
+      <a class="btn-primary" href="{% url 'inventory_product_create' %}">New product</a>
+    {% endif %}
+  </div>
+  <form method="get" class="mb-4 flex gap-2">
+    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search code, name or model" class="max-w-sm">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Model</th><th>Unit</th>
+      <th class="num">Selling price</th>{% if user.can_edit_catalogue %}<th class="num">Buying price</th><th>Status</th><th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr>
+        <td class="font-mono">{{ p.code }}</td><td>{{ p.name }}</td><td>{{ p.category }}</td>
+        <td>{{ p.model_name|default:"-" }}</td><td>{{ p.get_unit_display }}</td>
+        <td class="num">{{ p.selling_price }}</td>
+        {% if user.can_edit_catalogue %}
+          <td class="num">{{ p.buying_price }}</td>
+          <td>{% if p.is_active %}<span class="tag">Active</span>{% else %}<span class="tag-muted">Inactive</span>{% endif %}</td>
+          <td><a href="{% url 'inventory_product_edit' p.pk %}">Edit</a></td>
+        {% endif %}
+      </tr>
+    {% empty %}
+      <tr><td colspan="9">No products found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

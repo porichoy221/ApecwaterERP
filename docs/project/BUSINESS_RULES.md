@@ -1,6 +1,6 @@
 # Business Rules
 
-All rules below are **PLANNED** except section 10, which is IMPLEMENTED (Stage 1). Each is tagged:
+All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1) and section 2 rules 1, 2, 3, 4 and 5 (IMPLEMENTED, Stage 2: `inventory.services`, tested). Each is tagged:
 **[C]** = confirmed requirement. **[P]** = my proposed default, **PENDING CONFIRMATION** by the client.
 Build these rules in `services.py` files (see `CODING_STANDARDS.md`) and cover each with a test.
 

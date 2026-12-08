@@ -11,15 +11,16 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 | D-05 | `PROTECT` on branch/financial foreign keys | IMPLEMENTED for `User.branch`; DECIDED for later tables |
 | D-06 | PostgreSQL in every environment (was: SQLite in development) | IMPLEMENTED |
 | D-07 | Customer balance from an append-only ledger, per branch | DECIDED |
-| D-08 | Stock = `Stock` table + `StockMovement` history | DECIDED |
+| D-08 | Stock = `Stock` table + `StockMovement` history | IMPLEMENTED (Stage 2) |
 | D-09 | Reversals instead of edit/delete | DECIDED |
-| D-10 | Tailwind CSS | DECIDED (not yet added) |
+| D-10 | Tailwind CSS | IMPLEMENTED (Stage 2) |
 | D-11 | Environment-based configuration | IMPLEMENTED |
 | D-12 | One customer record, due split per branch | DECIDED |
 | D-13 | Receiver confirms transfers; goods "in transit" meanwhile | DECIDED |
 | D-14 | Home page in its own `dashboard` app; branch scoping through queryset methods | IMPLEMENTED |
 | D-15 | Dependency rule: foundation *models* never import business modules; any app's *views* may use `accounts.permissions` | DECIDED |
 | D-16 | Manager may have several branches: main `branch` + `extra_branches` | IMPLEMENTED |
+| D-17 | Stock quantities are whole numbers; one `change_stock()` service is the only way to change stock | IMPLEMENTED |
 
 ## D-01 Python + Django
 **Why:** built-in login, admin, ORM, migrations and security defaults suit a data-heavy business app; one language for everything; large community. **Alternatives:** Laravel, Node.js. Chosen by the project owner.
@@ -49,7 +50,7 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 **Why:** confirmed requirement: no silent edits; keeps history for audits and disputes.
 
 ## D-10 Tailwind CSS (open)
-Requirement lists it. Options: (a) add Tailwind through its standalone build step; (b) keep plain CSS. Decide before building many pages, because restyling later costs more. Record the choice here. **2026-12-08: Tailwind CSS chosen** (it is in the owner's confirmed technology list). Stage 1 pages still use `static/css/app.css`; add Tailwind (standalone CLI, no Node.js needed) before Stage 2 pages are styled, and record the build command in `README.md`.
+Requirement lists it. Options: (a) add Tailwind through its standalone build step; (b) keep plain CSS. Decide before building many pages, because restyling later costs more. Record the choice here. **2026-12-08: Tailwind CSS chosen** (it is in the owner's confirmed technology list). Stage 1 pages still use `static/css/app.css`; add Tailwind (standalone CLI, no Node.js needed) before Stage 2 pages are styled, and record the build command in `README.md`. **IMPLEMENTED 2026-12-08 (Stage 2):** Tailwind v4.3.5; source `tailwind/input.css`, output `static/css/app.css`. The built file is committed (trade-off: a rebuild is needed after changing classes in templates, but servers and CI need no build tool). Reusable classes (`panel`, `btn`, `btn-primary`, `data-table`, `tag`) are defined once in `input.css`.
 
 ## D-11 Environment configuration
 **Why:** the same code must run on a laptop, a VPS or several servers (`SCALABILITY.md`). Applies to database settings too; production must refuse to start if secrets are missing. **Implemented 2026-12-08:** `config/env.py` reads the variables (and an optional `.env` file in development) without any extra package; the app refuses to start without `DJANGO_SECRET_KEY` and the `DB_*` values; `DEBUG` defaults to off. All variables are listed in `.env.example`.
@@ -69,3 +70,5 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 ## D-16 Several branches per Manager
 **Decision (owner, 2026-12-08):** a Manager can look after several branches. **How:** every non-owner keeps one *main* `branch` (still required by the database constraint, and used for things like "which branch is this salesman selling at"); Managers additionally get `extra_branches`. All filtering goes through `User.visible_branch_ids()` and `Branch.objects.visible_to(user)`, so later modules get multi-branch Managers for free. **Alternative:** replace `branch` with a many-to-many for everyone (rejected: the database could no longer guarantee that every non-owner has a branch, and salesmen need exactly one). **Safety:** extra branches are ignored for roles other than Manager, and the admin form refuses them.
 
+## D-17 Whole-number stock and one stock service
+**Decision (Stage 2, 2026-12-08):** `Stock.quantity` and `StockMovement.quantity_change` are whole numbers (`IntegerField`). Every stock change goes through `inventory.services.change_stock()`, which locks the stock row, refuses to go below zero and writes a movement in the same transaction; the database CHECK `stock_quantity_not_negative` is the last guard. **Why:** water purifiers, filters and parts are counted in pieces; one door means the safety checks can never be skipped. **PENDING CONFIRMATION:** if anything is sold by metre or litre, switch the quantity fields to `DecimalField` (a simple migration). **Alternative:** compute stock only from movements (rejected for now, see D-08). **Also:** `StockMovement` has no `reversal_of` field yet; in Stage 2 a mistake is corrected by a new adjustment with a reason. The general reversal workflow comes in Stage 10.

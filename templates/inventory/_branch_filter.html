@@ -1,0 +1,16 @@
+{% if branches|length > 1 or show_search %}
+<form method="get" class="mb-4 flex flex-wrap items-end gap-2">
+  {% if branches|length > 1 %}
+  <div>
+    <label for="id_branch_filter">Branch</label>
+    <select id="id_branch_filter" name="branch">
+      <option value="">All my branches</option>
+      {% for b in branches %}<option value="{{ b.pk }}" {% if selected_branch and selected_branch.pk == b.pk %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  {% if show_search %}<div><label for="id_q">Product</label><input id="id_q" type="search" name="q" value="{{ request.GET.q }}" placeholder="Code or name"></div>{% endif %}
+  {% if selected_product %}<input type="hidden" name="product" value="{{ selected_product.pk }}">{% endif %}
+  <button class="btn" type="submit">Show</button>
+</form>
+{% endif %}

@@ -1,6 +1,6 @@
 # Testing Guide
 
-**Status:** 17 tests exist and pass on PostgreSQL (2026-12-08): `branches/tests.py` and `accounts/tests.py`.
+**Status:** 73 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py` and `inventory/tests/` (models, services, views).
 
 ## Commands
 ```
@@ -28,6 +28,22 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | First-Owner creation gives role Owner (IMPLEMENTED) | pitfall in `PERMISSIONS.md` |
 | Database rejects a non-owner without a branch (IMPLEMENTED) | user rule |
 | `seed_demo` refuses to run when `DEBUG` is off (IMPLEMENTED) | no demo data in production |
+
+## Stage 2 tests (all IMPLEMENTED, `inventory/tests/`)
+| Test | Protects |
+|---|---|
+| Database rejects negative stock, a second stock row, negative prices, duplicate product code | stock and catalogue rules |
+| Second opening stock for the same branch+product rejected (database and service) | opening once |
+| Adjustment without a reason rejected (database and service) | PR-05 |
+| Movement cannot be edited, deleted, bulk-updated or bulk-deleted | append-only history |
+| Removing more than available is rejected and saves nothing | PR-06 |
+| Stock equals the sum of its movements | consistency |
+| Stock is separate per branch | BR-03 |
+| Only Owner/Manager change stock; Manager only at own (and extra) branches | permissions |
+| Two threads take the last unit at once: exactly one succeeds (`TransactionTestCase`) | row lock |
+| Each role on each page (200/403/login) | permissions |
+| A salesman sees only own branch stock, even with `?branch=` of another | branch isolation |
+| Forms show friendly errors; product prices saved as exact Decimals | UI and money |
 
 ## What to test in every later stage
 | Kind | Example |

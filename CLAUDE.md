@@ -3,7 +3,7 @@
 Read this file first, every session. It tells you how to work on this project.
 
 ## What this project is
-A web-based, multi-branch ERP for APEC Water Technology (water purification business, Bangladesh). Python + Django, PostgreSQL in production, Django Templates and Tailwind CSS (DECIDED, not yet added; see `docs/development/DECISIONS.md` D-10). Modular monolith.
+A web-based, multi-branch ERP for APEC Water Technology (water purification business, Bangladesh). Python + Django, PostgreSQL in production, Django Templates and Tailwind CSS v4 (see `docs/development/DECISIONS.md` D-10; rebuild command in `README.md`). Modular monolith.
 
 ## Reading order
 1. `docs/project/PROJECT_OVERVIEW.md` - scope and status labels
