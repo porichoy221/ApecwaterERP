@@ -138,6 +138,16 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | All branches, month grouping, empty period, reversed expenses left out, Head Office expenses only when asked | RP-01, RP-03 |
 | Pages: owner sees all; salesman only own sales and no profit; manager/accountant only own branches; bad dates refused | permissions |
 
+## Stage 10 tests (all IMPLEMENTED, `audit/tests/test_audit.py`)
+| Test | Protects |
+|---|---|
+| Sale, payment, adjustment, transfer, expense, cash closing logged with user, branch and reason | AUDIT_LOGGING |
+| A failed action leaves no entry; entries cannot be changed or deleted | AUDIT_LOGGING |
+| Logins and failed logins (no password stored); product price change logged with old and new values | access, master data |
+| Audit page: Owner sees all, Manager own branches, others 403 | permissions |
+| Sale reversal: stock back, money settled, once; only Owner/Manager with a reason; refused while a return waits; page | D-28 |
+| Payment reversal: invoices due again, advance gone, ledger +line, reports and cash closing net; rules; page | D-28 |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

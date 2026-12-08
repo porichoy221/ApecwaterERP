@@ -149,3 +149,11 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 - **Head Office expenses** are in the profit report only when it covers all branches, for users who may see them.
 
 **Not built:** dedicated reports for purchases, stock value, transfers, dues and advances, salaries and cash closing. These are on their own pages for now and are listed for after launch.
+
+## D-28 Audit log and reversals of sales and payments
+**Decision (Stage 10):**
+- **Audit log:** an append-only `AuditLog`, written only through `audit.services.record()`. It is called inside each service's transaction, so a failed action leaves no entry (tested). Logins and failed logins are logged through Django signals. Owners see every entry; Managers see the entries of their branches. Entries with no branch (failed logins) are Owner only.
+- **Sale reversal:** built as a full return marked `is_reversal`, with the reason in its note (CHECK). The return machinery already moves stock and money correctly, so nothing new can drift. It is refused while a salesman's return of that sale is waiting.
+- **Payment reversal:** a `CustomerPaymentReversal` plus a `+amount` ledger line. The payment's allocations stop counting wherever paid amounts are computed (invoice due, advances, sales list), and reports and cash closing subtract it. A return credit cannot be reversed on its own. A walk-in sale's payment is corrected by reversing the sale.
+
+**Not built:** reversal of a return (enter a new sale instead) and logging of role changes made in the admin.

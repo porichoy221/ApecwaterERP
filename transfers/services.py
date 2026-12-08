@@ -10,6 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 
+from audit.services import record as audit
 from inventory import services as inventory_services
 from inventory.models import StockMovement
 from .models import StockTransfer, StockTransferItem
@@ -63,6 +64,8 @@ def send_transfer(*, user, from_branch, to_branch, items, note=''):
                 branch=from_branch, product=product, change=-quantity,
                 movement_type=StockMovement.Type.TRANSFER_OUT, user=user,
                 reason=f'Transfer #{transfer.pk} to {to_branch}')
+        audit(user=user, action='transfer.sent', obj=transfer, branch=from_branch,
+              details={'to': to_branch, 'items': [(p.code, q) for p, q in lines]})
     return transfer
 
 
@@ -74,6 +77,9 @@ def _lock_pending(transfer):
 
 
 def _finish(transfer, user, status, reason=''):
+    audit(user=user, action=f'transfer.{status}', obj=transfer,
+          branch=transfer.from_branch if status == StockTransfer.Status.CANCELLED else transfer.to_branch,
+          reason=reason)
     transfer.status = status
     transfer.decided_by = user
     transfer.decided_at = timezone.now()

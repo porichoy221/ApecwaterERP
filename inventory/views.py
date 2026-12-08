@@ -2,11 +2,13 @@
 the result. Every list goes through a `visible_to(user)` filter."""
 
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, FormView, ListView, UpdateView
 
+from audit.services import record as audit
 from accounts.models import User
 from accounts.permissions import RoleRequiredMixin
 from branches.models import Branch
@@ -45,8 +47,14 @@ class ProductFormMixin(RoleRequiredMixin):
     success_url = reverse_lazy('inventory_products')
 
     def form_valid(self, form):
+        # Log what changed (prices especially): AUDIT_LOGGING.md, master data.
+        changes = {f: [form.initial.get(f), form.cleaned_data.get(f)] for f in form.changed_data}
+        with transaction.atomic():
+            response = super().form_valid(form)
+            audit(user=self.request.user, action='product.created' if not form.initial else 'product.changed',
+                  obj=self.object, details=changes)
         messages.success(self.request, f'Product {form.instance.code} saved.')
-        return super().form_valid(form)
+        return response
 
 
 class ProductCreateView(ProductFormMixin, CreateView):

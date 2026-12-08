@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Customer and sales models are IMPLEMENTED (Stage 5, migrations `customers/0001`, `sales/0001`). Return models are IMPLEMENTED (Stage 7, migration `sales/0002_returns`). Expense, employee and cash-closing models are IMPLEMENTED (Stage 8, migrations `expenses/0001`-`0002`). Everything else under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Customer and sales models are IMPLEMENTED (Stage 5, migrations `customers/0001`, `sales/0001`). Return models are IMPLEMENTED (Stage 7, migration `sales/0002_returns`). Expense, employee and cash-closing models are IMPLEMENTED (Stage 8, migrations `expenses/0001`-`0003`). Audit and reversal models are IMPLEMENTED (Stage 10: `audit/0001`, `sales/0003`; `SaleReturn.is_reversal`; ledger type `payment_reversal` +amount links its payment; `CashClosing.cash_received` is net of reversed cash payments). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -163,7 +163,8 @@ erDiagram
 | `Expense` | IMPLEMENTED: branch (null = Head Office), category, amount, spent_on, method, description, employee (salary/bonus), created_by, created_at | amount > 0; never edited or deleted |
 | `ExpenseReversal` | IMPLEMENTED: expense (one-to-one), reason, created_by, created_at | reason not empty |
 | `CashClosing` | IMPLEMENTED: branch, date, opening_cash, cash_received, cash_refunds, cash_expenses, cash_supplier_payments, expected_cash, counted_cash, difference, note, period_start, closed_at, closed_by | unique (branch, date); expected and difference add up; never changed |
-| `AuditLog` | Who did what, when, to which record, and why | append-only |
+| `AuditLog` | IMPLEMENTED (Stage 10, `audit/0001`): timestamp, user (null only for a failed login), branch, action, object_type, object_id, description, reason, details (JSON), ip_address | append-only (model and queryset refuse changes) |
+| `CustomerPaymentReversal` | IMPLEMENTED (Stage 10, `sales/0003`): payment (one-to-one), reason, created_by, created_at | reason not empty |
 | `Employee` (**PENDING CONFIRMATION**) | Only if full employee records are needed | |
 
 ## Shared foundations

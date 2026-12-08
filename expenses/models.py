@@ -169,7 +169,8 @@ class CashClosing(models.Model):
     branch = models.ForeignKey('branches.Branch', on_delete=models.PROTECT, related_name='cash_closings')
     date = models.DateField()
     opening_cash = models.DecimalField(**MONEY, help_text="Counted cash of the previous closing.")
-    cash_received = models.DecimalField(**MONEY, help_text="Cash from customers (sales and dues).")
+    cash_received = models.DecimalField(**MONEY, help_text="Cash from customers (sales and dues), net of "
+                                                               "payments reversed in the period.")
     cash_refunds = models.DecimalField(**MONEY, help_text="Cash given back for returns.")
     cash_expenses = models.DecimalField(**MONEY, help_text="Net of expenses reversed in the period.")
     cash_supplier_payments = models.DecimalField(**MONEY, help_text="Net of payments reversed in the period.")
@@ -188,7 +189,7 @@ class CashClosing(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['branch', 'date'], name='one_closing_per_branch_day'),
             models.CheckConstraint(
-                condition=Q(opening_cash__gte=0, cash_received__gte=0, cash_refunds__gte=0, counted_cash__gte=0),
+                condition=Q(opening_cash__gte=0, cash_refunds__gte=0, counted_cash__gte=0),
                 name='closing_amounts_not_negative'),
             models.CheckConstraint(
                 condition=Q(expected_cash=F('opening_cash') + F('cash_received') - F('cash_refunds')

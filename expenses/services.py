@@ -10,10 +10,11 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from audit.services import record as audit
 from branches.models import Branch
 from common.choices import PaymentMethod
 from purchasing.models import SupplierPayment, SupplierPaymentReversal
-from sales.models import CustomerPayment, SaleReturn
+from sales.models import CustomerPayment, CustomerPaymentReversal, SaleReturn
 from .models import CashClosing, Expense, ExpenseReversal
 
 ZERO = Decimal('0.00')
@@ -84,9 +85,13 @@ def create_expense(*, user, branch, category, amount, spent_on, method, descript
             raise ExpenseError(f'{employee} works at {employee.place}; enter the salary there.')
     elif employee is not None:
         raise ExpenseError(f'{category} is not linked to an employee.')
-    return Expense.objects.create(
-        branch=branch, category=category, amount=amount, spent_on=spent_on, method=method,
-        description=description.strip(), employee=employee, created_by=user)
+    with transaction.atomic():
+        expense = Expense.objects.create(
+            branch=branch, category=category, amount=amount, spent_on=spent_on, method=method,
+            description=description.strip(), employee=employee, created_by=user)
+        audit(user=user, action='expense.created', obj=expense,
+              details={'category': category, 'amount': amount, 'method': method, 'employee': employee})
+    return expense
 
 
 def reverse_expense(*, user, expense, reason):
@@ -98,6 +103,7 @@ def reverse_expense(*, user, expense, reason):
         if ExpenseReversal.objects.filter(expense=locked).exists():
             raise ExpenseError(f'Expense #{locked.pk} was already reversed.')
         ExpenseReversal.objects.create(expense=locked, reason=reason, created_by=user)
+        audit(user=user, action='expense.reversed', obj=locked, reason=reason, details={'amount': locked.amount})
     return expense
 
 
@@ -127,7 +133,9 @@ def cash_movements(branch, start, end):
     """Physical cash in and out at `branch` recorded in (start, end].
     A reversal counts when it is made (cash comes back)."""
     window = dict(created_at__gt=start, created_at__lte=end)
-    received = _sum(CustomerPayment.objects.filter(branch=branch, method=PaymentMethod.CASH, **window), 'amount')
+    received = (_sum(CustomerPayment.objects.filter(branch=branch, method=PaymentMethod.CASH, **window), 'amount')
+                - _sum(CustomerPaymentReversal.objects.filter(
+                    payment__branch=branch, payment__method=PaymentMethod.CASH, **window), 'payment__amount'))
     refunds = _sum(SaleReturn.objects.filter(
         branch=branch, status=SaleReturn.Status.APPROVED, refund_method=PaymentMethod.CASH,
         decided_at__gt=start, decided_at__lte=end), 'refunded')
@@ -186,7 +194,10 @@ def close_cash(*, user, branch, date, counted_cash, opening_cash=None, note=''):
         figures = cash_movements(branch, start, end)
         expected = (opening + figures['cash_received'] - figures['cash_refunds'] - figures['cash_expenses']
                     - figures['cash_supplier_payments'])
-        return CashClosing.objects.create(
+        closing = CashClosing.objects.create(
             branch=branch, date=date, opening_cash=opening, expected_cash=expected, counted_cash=counted_cash,
             difference=counted_cash - expected, note=note.strip(), period_start=start, closed_at=end, closed_by=user,
             **figures)
+        audit(user=user, action='cash.closed', obj=closing, reason=note.strip(),
+              details={'expected': expected, 'counted': counted_cash, 'difference': closing.difference})
+    return closing

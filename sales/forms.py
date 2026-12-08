@@ -152,3 +152,16 @@ ReturnLineFormSet = forms.formset_factory(ReturnLineForm, extra=0)
 
 class RejectReturnForm(forms.Form):
     reason = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), help_text="Required.")
+
+
+class ReverseSaleForm(forms.Form):
+    reason = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), help_text="Required: why the sale is cancelled.")
+    settlement = forms.ChoiceField(label='Money', choices=SaleReturn.Settlement.choices, widget=forms.RadioSelect,
+                                   initial=SaleReturn.Settlement.REFUND)
+    refund_method = forms.ChoiceField(label='Give back by', choices=[('', '---')] + PaymentMethod.choices,
+                                      required=False, help_text="Only when giving the money back.")
+    customer_phone = forms.CharField(label='Customer phone (walk-in sale kept as credit)', required=False,
+                                     max_length=20)
+
+    def clean_customer_phone(self):
+        return customer_by_phone(self.cleaned_data['customer_phone'])

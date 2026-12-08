@@ -17,6 +17,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 
+from audit.services import record as audit
 from .models import Stock, StockMovement
 
 
@@ -105,10 +106,14 @@ def enter_opening_stock(*, user, branch, product, quantity, note=''):
             f'Opening stock for {product.code} at {branch} was already entered. '
             'Use an adjustment (with a reason) to correct it.')
     try:
-        return change_stock(
-            branch=branch, product=product, change=quantity,
-            movement_type=StockMovement.Type.OPENING, user=user, reason=note.strip(),
-        )
+        with transaction.atomic():
+            movement = change_stock(
+                branch=branch, product=product, change=quantity,
+                movement_type=StockMovement.Type.OPENING, user=user, reason=note.strip(),
+            )
+            audit(user=user, action='stock.opening', obj=movement, details={'product': product.code,
+                                                                            'quantity': quantity})
+            return movement
     except IntegrityError:
         # Two people entered the same opening stock at the same moment;
         # the database unique rule stopped the second one.
@@ -122,7 +127,11 @@ def adjust_stock(*, user, branch, product, change, reason):
     reason = (reason or '').strip()
     if not reason:
         raise StockError('A reason is required for every stock adjustment.')
-    return change_stock(
-        branch=branch, product=product, change=change,
-        movement_type=StockMovement.Type.ADJUSTMENT, user=user, reason=reason,
-    )
+    with transaction.atomic():
+        movement = change_stock(
+            branch=branch, product=product, change=change,
+            movement_type=StockMovement.Type.ADJUSTMENT, user=user, reason=reason,
+        )
+        audit(user=user, action='stock.adjusted', obj=movement, reason=reason,
+              details={'product': product.code, 'change': movement.quantity_change})
+    return movement

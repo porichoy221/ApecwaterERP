@@ -1,6 +1,21 @@
 # Audit Logging
 
-**Status: PLANNED.** Nothing is built yet. Note: Django admin has its own built-in history, but it records only changes made *through `/admin/`*, not changes made in the application pages, so it is not enough.
+**Status: IMPLEMENTED (Stage 10, 2026-12-08, app `audit`, tested; D-28).**
+
+## What is logged now (action codes)
+- **Sales:** `sale.created`, `sale.reversed`, `receipt.opened` (the server sees a receipt opened for printing, not the printout).
+- **Payments:** `payment.received`, `payment.reversed`.
+- **Returns:** `return.created`, `return.approved`, `return.rejected`. Approval details include the money applied, refunded and credited.
+- **Stock:** `stock.opening`, `stock.adjusted` (with reason).
+- **Transfers:** `transfer.sent`, `transfer.received`, `transfer.rejected`, `transfer.cancelled`.
+- **Purchases:** `purchase.created`, `purchase.reversed`, `supplier_payment.created`, `supplier_payment.reversed`.
+- **Expenses:** `expense.created`, `expense.reversed`; **cash:** `cash.closed`.
+- **Master data:** `product.created`, `product.changed` (old and new values, including prices).
+- **Access:** `user.login`, `user.login_failed` (username and IP only, never the password).
+
+**Not logged yet:** user role or branch changes, and branch edits. These are made in the Django admin, which keeps its own history. Payment allocations and advances applied are part of `sale.created` and `payment.received`, not separate entries.
+
+Note: Django admin has its own built-in history, but it records only changes made *through `/admin/`*, not changes made in the application pages, so it is not enough.
 
 ## Goal (CONFIRMED REQUIREMENT)
 Know who did what, when, and why, for every important action. No silent edits or deletes of financial records; reversals need a reason.
@@ -17,7 +32,7 @@ Know who did what, when, and why, for every important action. No silent edits or
 | Users and access | login success/failure, role or branch change, user deactivated |
 | Master data | price change, product change, branch change |
 
-## Proposed `AuditLog` model (PLANNED, not in code)
+## `AuditLog` model (IMPLEMENTED)
 | Field | Meaning |
 |---|---|
 | `timestamp` | when (timezone-aware) |

@@ -15,10 +15,11 @@ from accounts.permissions import RoleRequiredMixin
 from branches.models import Branch
 from customers.models import Customer
 from inventory import services as inventory_services
+from audit.services import record as audit
 from . import services
 from .forms import (
-    PaymentLineFormSet, ReceivePaymentForm, RejectReturnForm, ReturnForm, ReturnLineFormSet, SaleForm,
-    SaleLineFormSet,
+    PaymentLineFormSet, ReceivePaymentForm, RejectReturnForm, ReturnForm, ReturnLineFormSet, ReverseSaleForm,
+    SaleForm, SaleLineFormSet,
 )
 from .models import CustomerLedgerEntry, CustomerPayment, PaymentAllocation, Sale, SaleReturn
 
@@ -39,7 +40,7 @@ def with_paid(queryset):
     """Add `paid`, `returned` and `due` to each sale (so templates do no
     arithmetic). due = total - paid - returned (D-25)."""
     return queryset.annotate(
-        paid=_sum_per_sale(PaymentAllocation, 'amount'),
+        paid=_sum_per_sale(PaymentAllocation, 'amount', payment__reversal__isnull=True),
         returned=_sum_per_sale(SaleReturn, 'applied_to_invoice', status=SaleReturn.Status.APPROVED),
     ).annotate(due=ExpressionWrapper(F('total') - F('paid') - F('returned'), output_field=MONEY_FIELD))
 
@@ -81,6 +82,9 @@ class SaleDetailView(RoleRequiredMixin, DetailView):
         ctx['returns'] = sale.returns.select_related('branch').prefetch_related('items__sale_item__product')
         user = self.request.user
         ctx['can_return'] = user.can_sell and user.can_work_at_branch(sale.branch)
+        ctx['reversal'] = sale.reversal
+        ctx['can_reverse'] = (user.can_reverse and user.can_work_at_branch(sale.branch) and ctx['reversal'] is None
+                              and any(services.quantity_returned(i) < i.quantity for i in ctx['items']))
         return ctx
 
 
@@ -105,11 +109,15 @@ class SaleReceiptView(SaleDetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx.update(receipt_copy(self.kwargs['copy']))
+        audit(user=self.request.user, action='receipt.opened', obj=self.object, description=self.object.invoice_no,
+              details={'copy': self.kwargs['copy']})
         # Allocations from payments taken with this sale vs. from earlier
         # payments (an advance or a later due payment). Today's money that did
         # not go to this invoice paid older dues or became an advance.
         zero = services.money(0)
-        from_today = sum((a.amount for a in ctx['allocations'] if a.payment.sale_id == self.object.pk), start=zero)
+        live = [a for a in ctx['allocations'] if not a.payment.is_reversed]
+        from_today = sum((a.amount for a in live if a.payment.sale_id == self.object.pk), start=zero)
+        ctx['payments'] = [p for p in ctx['payments'] if not p.is_reversed]
         received = sum((p.amount for p in ctx['payments']), start=zero)
         ctx['other_paid'] = ctx['paid'] - from_today
         ctx['received_not_for_this_invoice'] = received - from_today
@@ -386,3 +394,68 @@ class ReturnReceiptView(ReturnDetailView):
         ctx = super().get_context_data(**kwargs)
         ctx.update(receipt_copy(self.kwargs['copy']))
         return ctx
+
+
+# --- Reversals (Stage 10, D-28) --------------------------------------------------
+
+class SaleReverseView(RoleRequiredMixin, FormView):
+    """Cancel a whole sale entered by mistake: Owner or Manager, with a reason."""
+
+    allowed_roles = User.REVERSAL_ROLES
+    template_name = 'inventory/form.html'
+    form_class = ReverseSaleForm
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            self.sale = get_object_or_404(Sale.objects.visible_to(request.user), pk=kwargs['pk'])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['title'] = f'Reverse sale {self.sale.invoice_no}'
+        ctx['intro'] = ('Everything not yet returned goes back to stock. The value first comes off any amount still '
+                        'due on this invoice; the rest is given back or kept as credit. The invoice itself stays, '
+                        'marked as reversed.')
+        return ctx
+
+    def form_valid(self, form):
+        d = form.cleaned_data
+        try:
+            ret = services.reverse_sale(user=self.request.user, sale=self.sale, reason=d['reason'],
+                                        settlement=d['settlement'], refund_method=d['refund_method'],
+                                        customer=d['customer_phone'])
+        except ERRORS as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, f'Sale {self.sale.invoice_no} reversed. {return_summary(ret)}')
+        return redirect('sales_detail', pk=self.sale.pk)
+
+
+class PaymentReverseView(RoleRequiredMixin, FormView):
+    """Cancel a customer payment entered by mistake: Owner or Manager, with a reason."""
+
+    allowed_roles = User.REVERSAL_ROLES
+    template_name = 'inventory/form.html'
+    form_class = RejectReturnForm   # one required "reason" field
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            self.payment = get_object_or_404(CustomerPayment.objects.visible_to(request.user).filter(
+                customer__isnull=False), pk=kwargs['pk'])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        p = self.payment
+        ctx['title'] = f'Reverse payment of {p.amount} ({p.get_method_display()}) from {p.customer}'
+        ctx['intro'] = 'The money is owed again: the invoices it paid become due again.'
+        return ctx
+
+    def form_valid(self, form):
+        try:
+            services.reverse_payment(user=self.request.user, payment=self.payment, reason=form.cleaned_data['reason'])
+        except ERRORS as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, f'Payment of {self.payment.amount} reversed.')
+        return redirect('sales_customer_account', pk=self.payment.customer_id)
