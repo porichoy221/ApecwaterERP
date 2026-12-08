@@ -3,7 +3,7 @@
 Read this file first, every session. It tells you how to work on this project.
 
 ## What this project is
-A web-based, multi-branch ERP for APEC Water Technology (water purification business, Bangladesh). Python + Django, PostgreSQL in production, Django Templates (Tailwind CSS pending, see `docs/development/DECISIONS.md` D-10). Modular monolith.
+A web-based, multi-branch ERP for APEC Water Technology (water purification business, Bangladesh). Python + Django, PostgreSQL in production, Django Templates and Tailwind CSS (DECIDED, not yet added; see `docs/development/DECISIONS.md` D-10). Modular monolith.
 
 ## Reading order
 1. `docs/project/PROJECT_OVERVIEW.md` - scope and status labels
@@ -29,7 +29,7 @@ A web-based, multi-branch ERP for APEC Water Technology (water purification busi
 ## Non-negotiable technical rules
 1. **Money** is `Decimal` (`DecimalField(max_digits=12, decimal_places=2)`), never `float`.
 2. **Stock** changes only through one service function that writes a `StockMovement`; never edit `Stock` directly. Stock must never go negative (database CHECK + service validation).
-3. **Every business table has a `branch`**, and every non-owner query is filtered by the user's branch.
+3. **Branch data has a `branch`**, and every non-owner query is filtered by the user's branch through one reusable queryset method (example: `Branch.objects.visible_to(user)`). Shared master data (products, categories, customers, suppliers) has no branch.
 4. **Financial records (sales, payments, ledger lines, stock movements, expenses) are never edited or deleted.** Corrections are reversals with a mandatory reason, authorised by Owner or Manager, and are audited.
 5. **Multi-table actions** run in `transaction.atomic()`; lock stock rows with `select_for_update()` when checking and reducing stock.
 6. **Customer balance** = sum of ledger lines per (customer, branch). One shared customer record; due is separate per branch; an old due is payable only at its own branch.

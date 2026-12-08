@@ -4,5 +4,6 @@ from django.urls import include, path
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('django.contrib.auth.urls')),  # login / logout / password change
-    path('', include('branches.urls')),
+    path('branches/', include('branches.urls')),
+    path('', include('dashboard.urls')),
 ]

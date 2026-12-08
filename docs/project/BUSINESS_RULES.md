@@ -1,6 +1,6 @@
 # Business Rules
 
-All rules below are **PLANNED**. Nothing is built yet. Each is tagged:
+All rules below are **PLANNED** except section 10, which is IMPLEMENTED (Stage 1). Each is tagged:
 **[C]** = confirmed requirement. **[P]** = my proposed default, **PENDING CONFIRMATION** by the client.
 Build these rules in `services.py` files (see `CODING_STANDARDS.md`) and cover each with a test.
 
@@ -92,11 +92,11 @@ Worked example (customer X at branch A):
 - **[C]** Corrections are **reversals**: a new record that cancels the old one, with a mandatory reason, by an authorised user (Owner or Manager).
 - **[C]** Every important action is written to the audit log (see `../security/AUDIT_LOGGING.md`).
 
-## 10. Rules to enforce from the very first stage (PLANNED)
+## 10. Rules enforced from the very first stage (IMPLEMENTED, tested)
 | Rule | Where it should live |
 |---|---|
 | Only one head branch | database partial unique constraint on `Branch.is_head` |
 | Branch names and codes unique | `unique=True` |
 | Every non-owner user must have a branch | model `clean()` (friendly form message) **and** database CHECK constraint `non_owner_must_have_branch`; `createsuperuser` creates an Owner. IMPLEMENTED |
 | A branch with users cannot be deleted | `on_delete=PROTECT` on `User.branch` |
-| Owner sees all branches, a manager only their own | branch filter in every queryset |
+| Owner sees all branches, a manager only their own | `Branch.objects.visible_to(user)`; the same pattern for every later model |

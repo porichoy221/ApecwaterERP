@@ -1,6 +1,18 @@
 from django.db import models
 
 
+class BranchQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Branches this user may see: all for the Owner, otherwise only their own.
+
+        Use this everywhere branches are listed, instead of writing the filter
+        again in each view (forgetting it once would leak another branch's data).
+        """
+        if user.can_see_all_branches:
+            return self
+        return self.filter(pk=user.branch_id)
+
+
 class Branch(models.Model):
     """A physical location of Apec Water (head branch or sub-branch).
 
@@ -19,6 +31,8 @@ class Branch(models.Model):
     is_head = models.BooleanField(default=False, help_text="Tick for the head branch.")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = BranchQuerySet.as_manager()
 
     class Meta:
         ordering = ['-is_head', 'name']

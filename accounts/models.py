@@ -26,6 +26,10 @@ class User(AbstractUser):
         ACCOUNTANT = 'accountant', 'Accountant'
         SALESMAN = 'salesman', 'Salesman'
 
+    # Role groups used by more than one place (a page and the menu), defined
+    # once so they can never disagree. Pages list them in `allowed_roles`.
+    BRANCH_LIST_ROLES = (Role.OWNER, Role.MANAGER)
+
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SALESMAN)
     branch = models.ForeignKey(
         'branches.Branch', null=True, blank=True,
@@ -59,3 +63,8 @@ class User(AbstractUser):
     @property
     def can_see_all_branches(self):
         return self.is_owner
+
+    @property
+    def can_view_branch_list(self):
+        """Used by the menu. Same roles as the branch list page."""
+        return self.role in self.BRANCH_LIST_ROLES

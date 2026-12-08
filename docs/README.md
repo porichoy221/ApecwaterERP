@@ -2,7 +2,7 @@
 
 Web-based, multi-branch business management system for APEC Water Technology (Bangladesh). Python + Django.
 
-**Status: nothing is built yet.** This folder contains the specification and working rules. Application code will be added stage by stage following `docs/project/DEVELOPMENT_ROADMAP.md`.
+**Status (2026-12-08):** Stage 1 (branches, users with roles, login, dashboard) is IMPLEMENTED and tested; see `development/CHANGELOG.md`. This folder contains the specification and working rules. Further code is added stage by stage following `project/DEVELOPMENT_ROADMAP.md`.
 
 ## Files
 | File | Purpose |
@@ -16,7 +16,7 @@ Web-based, multi-branch business management system for APEC Water Technology (Ba
 | `docs/deployment/` | `DEPLOYMENT_GUIDE`, `STORAGE_MANAGEMENT` |
 
 ## How to use
-1. Put these files at the root of the new project folder.
+1. These docs live in `docs/`; `CLAUDE.md` is at the project root next to `manage.py`.
 2. Open the folder in Claude Code; it reads `CLAUDE.md` first.
 3. Ask for one stage at a time ("Build Stage 1 from the roadmap"); review, then continue.
 4. Keep the docs current: update `CHANGELOG.md` and the status labels after each stage.

@@ -1,12 +1,14 @@
-# Module Guide (PLANNED)
+# Module Guide
+
+Status: `accounts`, `branches` and `dashboard` are IMPLEMENTED; the rest are PLANNED.
 
 A "module" is a Django app. Each owns its tables, pages and business rules.
 
 ## Planned modules
 | App | Owns | Depends on |
 |---|---|---|
-| `accounts` | custom `User` (role, branch), role-permission mixin | branches |
-| `branches` | `Branch` | - |
+| `accounts` | custom `User` (role, branch, role groups), `RoleRequiredMixin`, `seed_demo` command | branches |
+| `branches` | `Branch`, `visible_to(user)`, branch list page | - (views use `accounts.permissions`, see D-15) |
 | `inventory` | Category, Product, Stock, StockMovement, adjustments | branches |
 | `purchasing` | Supplier, Purchase, SupplierPayment | inventory |
 | `transfers` | StockTransfer and items | inventory |
@@ -17,9 +19,9 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 | `expenses` | ExpenseCategory, Expense, CashClosing | branches |
 | `reports` | Read-only reports; no tables | all of the above |
 | `audit` | AuditLog | accounts |
-| `dashboard` (optional) | The home page | any |
+| `dashboard` | The home page (reads only; no tables) | any |
 
-`accounts` and `branches` reference each other (user -> branch); keep the dependency one-way in code: `accounts` may import `branches`, never the reverse.
+`accounts` and `branches` reference each other (user -> branch); keep the dependency one-way in models: `accounts` may import `branches`, never the reverse. `branches` views may use `accounts.permissions` (`DECISIONS.md` D-15).
 
 ## Layout of each app
 ```
@@ -30,12 +32,12 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
   forms.py      # input validation
   urls.py
   admin.py
-  tests/        # models, services, views
+  tests.py      # models, services, views; split into a tests/ folder when it grows
 ```
 Project-level folders: `config/` (settings, root URLs), `templates/`, `static/`, `docs/`.
 
 ## Dependency rules
-1. Foundation modules never import business modules.
+1. Foundation models never import business modules.
 2. Dependencies point only "downward" (see `ARCHITECTURE.md`); if two modules need each other, move the shared part lower.
 3. `reports` only reads.
 4. Other modules write audit entries through one function in `audit`, not by creating rows by hand.

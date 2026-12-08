@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Nothing is built yet.** **Launch date: PENDING CONFIRMATION** (not recorded). The plan below uses relative weeks from now, assuming one developer working steadily. Treat durations as estimates and re-plan after each stage.
+**Stage 1 is IMPLEMENTED (2026-12-08); Stage 2 has not started.** **Launch date: PENDING CONFIRMATION** (not recorded). The plan below uses relative weeks from now, assuming one developer working steadily. Treat durations as estimates and re-plan after each stage.
 
 ## Principle
 Ship a **stable MVP** first: the daily business loop (stock in, sell, collect money, see today's numbers) with the safety features that protect money. Everything else comes after launch.
@@ -36,11 +36,11 @@ Keep: stock, sales, ledger, payments, cash closing, audit log, backups.
 Defer first: yearly reports, VAT, receipt styling, employee features, UI polish.
 Never defer: backups with a tested restore, audit log, negative-stock check.
 
-## Lessons to apply in Stage 1 (from a discarded prototype)
+## Lessons applied in Stage 1
 1. Set the custom user model before the first migration.
 2. Default `createsuperuser` gives the default role and skips validation; plan a safe way to create the Owner.
 3. Read the database and secrets from the environment from day one; production must refuse to start without them.
-4. Decide Manager multi-branch (C-1) before writing the user model.
+4. Decide Manager multi-branch (C-1) before more data depends on `User.branch` (currently one branch per user; still PENDING CONFIRMATION).
 5. Configure static files for production early.
 
 ## Every stage must include

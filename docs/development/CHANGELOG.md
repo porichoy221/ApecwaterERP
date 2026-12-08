@@ -2,6 +2,15 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 1 preparation, step 4: cleanups and doc fixes
+- New `dashboard` app: the home page moved out of `branches` (`DECISIONS.md` D-14). URLs unchanged: `/` dashboard, `/branches/` branch list.
+- `Branch.objects.visible_to(user)`: the branch filter is written once and reused.
+- `User.BRANCH_LIST_ROLES` and `user.can_view_branch_list`: the menu no longer compares role names in the template.
+- `seed_demo` moved from `branches` to `accounts` (it creates users).
+- User tests moved to `accounts/tests.py`; new `dashboard/tests.py`; new tests for anonymous access and the menu link. 21 tests pass on PostgreSQL 16.
+- Removed the empty placeholder `accounts/views.py`.
+- Docs: status labels updated (Stage 1 IMPLEMENTED); Tailwind marked DECIDED (D-10); "every table has a branch" clarified for shared master data; new design points C-6 to C-10 (branch columns, in-transit stock, invoice numbering, allocation check, Head Office expenses); dependency rule stated precisely (D-15); README folder layout.
+
 ## 2026-12-08 - Stage 1 preparation, step 3: safe Owner creation and branch rule
 - `accounts/models.py`: new `AppUserManager`; `createsuperuser` now creates role **Owner** (before: Salesman, who got 403).
 - `accounts/models.py`: database CHECK constraint `non_owner_must_have_branch` (migration `accounts/0002_owner_role_and_branch_rule`). Before, only `clean()` checked it, and `create_user()` skips `clean()`.

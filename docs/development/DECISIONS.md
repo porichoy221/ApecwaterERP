@@ -6,17 +6,19 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 |---|---|---|
 | D-01 | Python + Django, web-based | DECIDED |
 | D-02 | Modular monolith | DECIDED |
-| D-03 | Custom user model from the start | DECIDED |
-| D-04 | One head branch enforced by the database | DECIDED |
-| D-05 | `PROTECT` on branch/financial foreign keys | DECIDED |
+| D-03 | Custom user model from the start | IMPLEMENTED |
+| D-04 | One head branch enforced by the database | IMPLEMENTED |
+| D-05 | `PROTECT` on branch/financial foreign keys | IMPLEMENTED for `User.branch`; DECIDED for later tables |
 | D-06 | PostgreSQL in every environment (was: SQLite in development) | IMPLEMENTED |
 | D-07 | Customer balance from an append-only ledger, per branch | DECIDED |
 | D-08 | Stock = `Stock` table + `StockMovement` history | DECIDED |
 | D-09 | Reversals instead of edit/delete | DECIDED |
-| D-10 | Tailwind CSS | PENDING |
+| D-10 | Tailwind CSS | DECIDED (not yet added) |
 | D-11 | Environment-based configuration | IMPLEMENTED |
 | D-12 | One customer record, due split per branch | DECIDED |
 | D-13 | Receiver confirms transfers; goods "in transit" meanwhile | DECIDED |
+| D-14 | Home page in its own `dashboard` app; branch scoping through queryset methods | IMPLEMENTED |
+| D-15 | Dependency rule: foundation *models* never import business modules; any app's *views* may use `accounts.permissions` | DECIDED |
 
 ## D-01 Python + Django
 **Why:** built-in login, admin, ORM, migrations and security defaults suit a data-heavy business app; one language for everything; large community. **Alternatives:** Laravel, Node.js. Chosen by the project owner.
@@ -46,7 +48,7 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 **Why:** confirmed requirement: no silent edits; keeps history for audits and disputes.
 
 ## D-10 Tailwind CSS (open)
-Requirement lists it. Options: (a) add Tailwind through its standalone build step; (b) keep plain CSS. Decide before building many pages, because restyling later costs more. Record the choice here.
+Requirement lists it. Options: (a) add Tailwind through its standalone build step; (b) keep plain CSS. Decide before building many pages, because restyling later costs more. Record the choice here. **2026-12-08: Tailwind CSS chosen** (it is in the owner's confirmed technology list). Stage 1 pages still use `static/css/app.css`; add Tailwind (standalone CLI, no Node.js needed) before Stage 2 pages are styled, and record the build command in `README.md`.
 
 ## D-11 Environment configuration
 **Why:** the same code must run on a laptop, a VPS or several servers (`SCALABILITY.md`). Applies to database settings too; production must refuse to start if secrets are missing. **Implemented 2026-12-08:** `config/env.py` reads the variables (and an optional `.env` file in development) without any extra package; the app refuses to start without `DJANGO_SECRET_KEY` and the `DB_*` values; `DEBUG` defaults to off. All variables are listed in `.env.example`.
@@ -56,3 +58,9 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 
 ## D-13 Transfers
 **Why:** confirmation catches lost or wrong goods; "in transit" keeps the books truthful. Details are in `BUSINESS_RULES.md` (the in-transit handling is a proposal pending client agreement).
+
+## D-14 Dashboard app and branch scoping
+**Why:** the home page will show numbers from many modules (sales, stock, dues), so it does not belong inside `branches`; a small `dashboard` app that only reads keeps `branches` about branches. Branch filtering is written once as a queryset method (`Branch.objects.visible_to(user)`) and every later model gets the same kind of method, so no view writes its own filter. **Alternative:** a filter in each view (rejected: forgetting it once leaks another branch's data).
+
+## D-15 Dependency rule, stated precisely
+**Why:** every app's pages must check roles, and the role check lives in `accounts.permissions`; forbidding `branches` from importing `accounts` entirely would force duplicating it. The rule that prevents tangles is about models: `branches/models.py` never imports `accounts`, and foundation models never import business modules. Views may use `accounts.permissions` and `accounts.models.User` role constants.

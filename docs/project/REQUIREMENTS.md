@@ -1,27 +1,27 @@
 # Requirements
 
 **Status columns:** *Req* = business status (CONFIRMED REQUIREMENT or PENDING CONFIRMATION). *Build* = implementation status (nothing is IMPLEMENTED yet; everything is PLANNED).
-Source: the confirmed business requirements agreed with the client. **Nothing is built yet**, so every Build cell is PLANNED (or Not planned). Items not found in that source are in "Open questions".
+Source: the confirmed business requirements agreed with the client. Stage 1 is built (2026-12-08); Build cells say IMPLEMENTED only where code exists and a test covers it. Items not found in that source are in "Open questions".
 
 ## Branches
 | ID | Requirement | Req | Build |
 |---|---|---|---|
 | BR-01 | 1 head branch and 2 sub-branches at launch | Confirmed | PLANNED |
-| BR-02 | More branches can be added without code changes | Confirmed | PLANNED |
+| BR-02 | More branches can be added without code changes | Confirmed | IMPLEMENTED (admin; tested) |
 | BR-03 | Each branch has separate inventory | Confirmed | PLANNED |
-| BR-04 | Owner sees all branches | Confirmed | PLANNED |
+| BR-04 | Owner sees all branches | Confirmed | IMPLEMENTED (branch list; tested) |
 | BR-05 | Managers access their assigned branch(es) | Confirmed | PLANNED |
 | BR-06 | Branch-to-branch stock transfer; receiver confirms before stock becomes available | Confirmed | PLANNED |
 
 ## Users and permissions
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| US-01 | Roles: Owner, Manager, Accountant, Salesman | Confirmed | PLANNED |
+| US-01 | Roles: Owner, Manager, Accountant, Salesman | Confirmed | IMPLEMENTED (`User.Role`) |
 | US-02 | Owner and Manager have approval responsibilities | Confirmed | PLANNED |
 | US-03 | Accountant prepares/enters financial data | Confirmed | PLANNED |
 | US-04 | Manager verifies branch stock and balances | Confirmed | PLANNED |
 | US-05 | Salesmen cannot edit or cancel saved sales | Confirmed | PLANNED (no sales yet) |
-| US-06 | Sensitive operations limited to authorised users | Confirmed | PLANNED (mechanism exists: `RoleRequiredMixin`) |
+| US-06 | Sensitive operations limited to authorised users | Confirmed | PLANNED (the mechanism, `RoleRequiredMixin`, is IMPLEMENTED and tested) |
 
 ## Products and inventory
 | ID | Requirement | Req | Build |
@@ -91,25 +91,30 @@ Source: the confirmed business requirements agreed with the client. **Nothing is
 | SE-01 | Audit log for important actions | Confirmed | PLANNED |
 | SE-02 | No silent edit/delete of financial records; reversals need a reason | Confirmed | PLANNED |
 | SE-03 | Automated daily backups; tested restore | Confirmed | PLANNED |
-| SE-04 | Secure login and role permissions | Confirmed | PLANNED |
+| SE-04 | Secure login and role permissions | Confirmed | IMPLEMENTED for Stage 1 pages (tested) |
 | SE-05 | Owner remote access | Confirmed | PLANNED (needs deployment) |
 
 ## Non-functional
 | ID | Requirement | Build |
 |---|---|---|
 | NF-01 | Modular monolith, readable code, tests | PLANNED |
-| NF-02 | Environment-based configuration, no hardcoded paths/IPs/credentials | PLANNED |
-| NF-03 | PostgreSQL in production | PLANNED |
+| NF-02 | Environment-based configuration, no hardcoded paths/IPs/credentials | IMPLEMENTED (`config/env.py`, `.env.example`) |
+| NF-03 | PostgreSQL in production | IMPLEMENTED (used in development and tests too) |
 | NF-04 | Tailwind CSS, responsive UI | PLANNED |
 
 ## Design points to settle before coding
 | # | Point | Why it matters |
 |---|---|---|
 | C-1 | "Managers access assigned branches" (plural): one branch per user, or several? | A single `User.branch` field cannot express several. Decide before the first migration; changing later is costly. |
-| C-2 | PostgreSQL in production | Use PostgreSQL in development too, so stock locking behaves as in production (`DECISIONS.md` D-06). |
-| C-3 | Tailwind CSS vs plain CSS | Decide before building many pages (`DECISIONS.md` D-10). |
+| C-2 | PostgreSQL in production | Use PostgreSQL in development too, so stock locking behaves as in production (`DECISIONS.md` D-06). **Resolved 2026-12-08.** |
+| C-3 | Tailwind CSS vs plain CSS | **Resolved:** Tailwind CSS (owner's technology list). Add it before building many pages (`DECISIONS.md` D-10). |
 | C-4 | Django's default `createsuperuser` skips model validation and gives the default role | Provide a safe way to create the first Owner (`PERMISSIONS.md`). Found while prototyping Stage 1. **IMPLEMENTED 2026-12-08:** `accounts.models.AppUserManager` makes `createsuperuser` create an Owner, and the database constraint `non_owner_must_have_branch` rejects any non-owner without a branch. |
-| C-5 | `DEBUG` and `SECRET_KEY` fallbacks | Production must fail to start if they are missing (`SECURITY_GUIDE.md`). |
+| C-5 | `DEBUG` and `SECRET_KEY` fallbacks | Production must fail to start if they are missing (`SECURITY_GUIDE.md`). **Resolved 2026-12-08:** DEBUG defaults to off; no fallback secret key. |
+| C-6 | Which tables carry a `branch` | Data that belongs to one branch (stock, sales, payments, ledger lines, expenses, cash closings, transfers) has a `branch` foreign key. Shared master data has no branch: `Category`, `Product`, `Customer`, `Supplier` (PENDING CONFIRMATION: are supplier balances per branch?). Settle supplier balances before Stage 3. |
+| C-7 | Where "in transit" stock lives during a transfer | `Stock` holds only per-branch quantities. Decide before Stage 4: e.g. derive in-transit from pending `StockTransfer` rows (no extra stock table). |
+| C-8 | Invoice numbers without duplicates | `<branch code>-<running number>` needs a per-branch counter row locked with `select_for_update()` inside the sale transaction, plus `unique=True` as the last guard. Decide before Stage 5. |
+| C-9 | "Allocations never exceed the payment" | A database constraint cannot sum several rows; enforce it in the payment service (inside the transaction) and test it. |
+| C-10 | Head Office expenses | Nullable `branch` (null = Head Office) or a flag. Decide before Stage 8. |
 
 ## Open questions for the client (PENDING CONFIRMATION)
 1. **VAT:** registered? rate(s)? which items? invoice format and BIN? (accountant)

@@ -29,8 +29,18 @@ salesman_sb1, salesman_sb2) all use the DEMO password printed by seed_demo. Neve
 
 All settings come from environment variables (or `.env` in development). See `.env.example`.
 
+## Folder layout
+    config/        settings (read from environment), root URLs, env.py helper
+    accounts/      User (role, branch), RoleRequiredMixin, seed_demo command
+    branches/      Branch, visible_to(user) filter, branch list page
+    dashboard/     home page after login (reads only)
+    templates/     HTML pages (templates/<app>/<page>.html)
+    static/        CSS
+    docs/          requirements, architecture, security, development, deployment
+    CLAUDE.md      working rules for AI assistants and developers (read first)
+
 ## Test it
-    python manage.py test
+    python manage.py test              # needs PostgreSQL; the DB user needs CREATEDB
 
 ## Rules built in
 - Exactly one head branch (enforced by the database). Any number of sub-branches.

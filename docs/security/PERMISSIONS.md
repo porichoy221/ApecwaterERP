@@ -1,6 +1,8 @@
-# Permissions (PLANNED)
+# Permissions
 
-## Mechanism to build in Stage 1
+Status: the three-step mechanism below is IMPLEMENTED and tested for Stage 1 pages. The matrix is PLANNED.
+
+## Mechanism (IMPLEMENTED in Stage 1)
 1. **Logged in?** Anonymous visitors go to the login page.
 2. **Right role?** A reusable role check (mixin or decorator) returns **403** unless the user's role is in the view's allowed roles.
 3. **Branch scoping:** every non-owner queryset is filtered by the user's branch.

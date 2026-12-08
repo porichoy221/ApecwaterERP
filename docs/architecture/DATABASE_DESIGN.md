@@ -1,6 +1,8 @@
-# Database Design (all PLANNED - no tables exist yet)
+# Database Design
 
-## Foundation models (build first)
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`, `accounts/0002`). Everything under "Business models" is PLANNED.
+
+## Foundation models (IMPLEMENTED)
 
 ### `Branch`
 | Field | Type | Notes |

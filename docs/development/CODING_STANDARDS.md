@@ -2,11 +2,13 @@
 
 Goal: a beginner/intermediate Django developer can read any file and know what it does.
 
-## Patterns to use from the first line of code (PLANNED)
+## Patterns already used in Stage 1 (IMPLEMENTED; copy them)
 - Small apps with one job (`accounts`, `branches`).
 - Class-based views with a mixin for permissions (`RoleRequiredMixin`).
 - Database constraints for must-never-break rules (`only_one_head_branch`).
 - Choices defined with `models.TextChoices` (`User.Role`).
+- Role groups defined once on the model (`User.BRANCH_LIST_ROLES`) and used by both the page and the menu; templates never compare role names.
+- Branch filtering as a queryset method (`Branch.objects.visible_to(user)`).
 - Docstrings on models and mixins explaining *why*.
 - Tests for each rule.
 

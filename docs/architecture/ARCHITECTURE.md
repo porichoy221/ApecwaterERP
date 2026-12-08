@@ -1,4 +1,6 @@
-# Architecture (PLANNED)
+# Architecture
+
+Status: the layers and branch-scoping pattern below are IMPLEMENTED for Stage 1 (`accounts`, `branches`, `dashboard`); later modules are PLANNED.
 
 ## Style: modular monolith (CONFIRMED REQUIREMENT)
 One Django project, deployed as one application, split into small Django apps with clear jobs. No microservices, queues or extra services. One codebase, one database, one log: easy to debug.
@@ -46,7 +48,7 @@ flowchart TD
 Arrows point from the module that *uses* to the module that is *used*. Foundation modules never import business modules.
 
 ## Branch scoping (the most important pattern)
-Every business table carries a `branch` foreign key, and every query a non-owner runs **must** be filtered by their branch. Write this filter once (a queryset method or mixin) and reuse it; forgetting it in one view would leak another branch's data. Test it for every module.
+Every table holding branch data carries a `branch` foreign key, and every query a non-owner runs **must** be filtered by their branch. Shared master data (products, categories, customers, suppliers) has no branch (`REQUIREMENTS.md` C-6). Write this filter once as a queryset method, like `Branch.objects.visible_to(user)` in `branches/models.py`, and reuse it; forgetting it in one view would leak another branch's data. Test it for every module.
 
 ## Cross-cutting rules
 - **Transactions:** every multi-table action runs in `transaction.atomic()`.
@@ -54,7 +56,7 @@ Every business table carries a `branch` foreign key, and every query a non-owner
 - **Configuration:** from environment variables only; no hardcoded paths, IPs or credentials.
 - **Time:** timezone-aware, `Asia/Dhaka`.
 - **Money:** `Decimal` only.
-- **Frontend:** Django Templates; Tailwind CSS pending (`DECISIONS.md` D-10).
+- **Frontend:** Django Templates; Tailwind CSS DECIDED, not yet added (`DECISIONS.md` D-10).
 
 ## Planned URL areas
 `/` dashboard, `/branches/`, `/inventory/`, `/purchases/`, `/transfers/`, `/customers/`, `/sales/`, `/returns/`, `/expenses/`, `/reports/`, `/audit/`, `/accounts/` (login, logout, password change), `/admin/` (restricted).

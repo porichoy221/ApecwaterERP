@@ -3,12 +3,12 @@
 ## What this is
 A web-based, multi-branch business management system for **APEC Water Technology**, a water purification business in Bangladesh. One system for stock, purchases, sales, customer dues, returns, expenses, profit and reports.
 
-## Status: nothing is built yet
-This documentation set is the specification. When code is written, update the status labels.
+## Status: Stage 1 implemented (2026-12-08)
+Stage 1 (branches, users with roles, login, dashboard, PostgreSQL and environment configuration) exists and its tests pass. Everything else is PLANNED. Update the status labels as stages are built.
 
 | Label | Meaning |
 |---|---|
-| **IMPLEMENTED** | Exists in the source code and was verified (none yet) |
+| **IMPLEMENTED** | Exists in the source code and was verified |
 | **PLANNED** | Required, not built yet |
 | **CONFIRMED REQUIREMENT** | Approved business requirement |
 | **PENDING CONFIRMATION** | The client must still decide |
