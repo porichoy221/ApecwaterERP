@@ -1,5 +1,6 @@
 """Log logins and failed logins (AUDIT_LOGGING.md: users and access)."""
 
+from django.conf import settings
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.dispatch import receiver
 
@@ -7,7 +8,12 @@ from .services import record
 
 
 def _ip(request):
-    return request.META.get('REMOTE_ADDR') if request is not None else None
+    """The visitor's address. Behind Nginx it comes from X-Real-IP."""
+    if request is None:
+        return None
+    if settings.BEHIND_PROXY and request.META.get('HTTP_X_REAL_IP'):
+        return request.META['HTTP_X_REAL_IP']
+    return request.META.get('REMOTE_ADDR')
 
 
 @receiver(user_logged_in)

@@ -157,3 +157,14 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 - **Payment reversal:** a `CustomerPaymentReversal` plus a `+amount` ledger line. The payment's allocations stop counting wherever paid amounts are computed (invoice due, advances, sales list), and reports and cash closing subtract it. A return credit cannot be reversed on its own. A walk-in sale's payment is corrected by reversing the sale.
 
 **Not built:** reversal of a return (enter a new sale instead) and logging of role changes made in the admin.
+
+## D-29 How the ERP runs on a server and how it is backed up
+**Decision (Stage 11):**
+- **Server:** one Linux server (Ubuntu 24.04 suggested) running PostgreSQL, Gunicorn (as a systemd service) and Nginx in front with a free Let's Encrypt certificate. No containers, queues or extra services (CLAUDE.md). Gunicorn is the only new package: Django's own `runserver` is for development only and must not face the internet.
+- **Static files:** served by Nginx directly, so no extra package (WhiteNoise) is needed.
+- **Visitor IP:** behind Nginx, `DJANGO_BEHIND_PROXY=1` takes the IP from `X-Real-IP`, which our Nginx config always overwrites. Off by default so the header cannot be faked without Nginx.
+- **Backups:** `pg_dump` once a day at 02:00 Bangladesh time by a systemd timer, each file checked by reading it back, 30 days kept on the server, optional off-server copy with `rclone`.
+- **Restore drill:** `deploy/restore_drill.sh` restores into a new database and compares a data fingerprint (rows, highest id and column totals per table) with the live database.
+
+**PENDING CONFIRMATION from the owner:** hosting provider and server size, domain name, the off-server backup place, the retention period, and whether a failed backup should send a notification.
+

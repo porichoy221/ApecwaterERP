@@ -85,6 +85,17 @@ class AuditTrailTests(Base):
         self.client.post(reverse('login'), {'username': 'owner', 'password': 'x'})
         self.assertEqual(self.last('user.login').user, self.owner)
 
+    def test_login_ip_behind_proxy(self):
+        # Without the setting, a client cannot fake its address with the header.
+        self.client.post(reverse('login'), {'username': 'owner', 'password': 'wrong'},
+                         HTTP_X_REAL_IP='9.9.9.9')
+        self.assertEqual(self.last('user.login_failed').ip_address, '127.0.0.1')
+        # Behind Nginx the real address comes from X-Real-IP.
+        with self.settings(BEHIND_PROXY=True):
+            self.client.post(reverse('login'), {'username': 'owner', 'password': 'wrong'},
+                             HTTP_X_REAL_IP='203.0.113.7')
+        self.assertEqual(self.last('user.login_failed').ip_address, '203.0.113.7')
+
     def test_product_price_change_is_logged(self):
         self.client.force_login(self.owner)
         p = self.product

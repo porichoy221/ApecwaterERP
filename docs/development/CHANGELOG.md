@@ -2,6 +2,22 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 11: server files, daily backups and restore drill
+- **New folder `deploy/`** (D-29). Nothing new is added to the database.
+  - `apec-erp.service`: runs the app with Gunicorn under systemd.
+  - `nginx-apec-erp.conf`: the Nginx site, which also serves the static files.
+  - `env.example`: the server settings file.
+  - `backup_db.sh` with `apec-erp-backup.service`/`.timer`: one backup a day at 02:00 Bangladesh time. Each file is checked by reading it back. 30 days are kept. An optional off-server copy goes through rclone.
+  - `restore_db.sh`: restores a backup into a new database and refuses an existing one.
+  - `restore_drill.sh`: backup, restore and compare.
+- **New command `python manage.py data_fingerprint`** (in `reports`): rows, highest id and column totals for every table, used by the drill.
+- **New package `gunicorn==27.0.1`:** the production web server. Django's `runserver` must not face the internet.
+- **New setting `DJANGO_BEHIND_PROXY`:** behind Nginx, the audit log stores the visitor's real IP (from `X-Real-IP`) instead of 127.0.0.1.
+- **Restore drill on the development database:** PASSED (33 tables match, 3 seconds). A copy with one row deleted was caught.
+- **Production-mode check on a test machine:** with `DEBUG` off, Nginx and Gunicorn served the login page and the CSS. `check --deploy` showed only W005 and W021.
+- **Not done yet:** a real server, domain, HTTPS and off-server copy. They wait for the owner's hosting details.
+- 3 new tests (273 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - Stage 10: audit log and reversals
 - **New app `audit`** (migration `audit/0001`, D-28): an append-only `AuditLog`, written only through `audit.services.record()` inside each action's transaction.
   - Logged: sales, receipts opened, payments, returns, stock opening and adjustments, transfers, purchases, supplier payments, expenses, cash closing, product changes (old and new values), logins and failed logins.

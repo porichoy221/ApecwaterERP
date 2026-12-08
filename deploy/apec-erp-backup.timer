@@ -1,0 +1,13 @@
+# Runs the backup every day at 02:00 Bangladesh time.
+# Persistent=true: if the server was off at 02:00, the backup runs after it starts.
+# Install:  sudo cp deploy/apec-erp-backup.* /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now apec-erp-backup.timer
+[Unit]
+Description=Daily APEC Water ERP database backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Asia/Dhaka
+Persistent=true
+
+[Install]
+WantedBy=timers.target

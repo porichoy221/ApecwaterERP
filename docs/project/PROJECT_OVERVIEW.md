@@ -3,8 +3,8 @@
 ## What this is
 A web-based, multi-branch business management system for **APEC Water Technology**, a water purification business in Bangladesh. One system for stock, purchases, sales, customer dues, returns, expenses, profit and reports.
 
-## Status: Stage 1 implemented (2026-12-08)
-Stage 1 (branches, users with roles, login, dashboard, PostgreSQL and environment configuration) exists and its tests pass. Everything else is PLANNED. Update the status labels as stages are built.
+## Status: Stages 1 to 11 implemented (2026-12-08)
+Stages 1 to 11 of `DEVELOPMENT_ROADMAP.md` exist and their tests pass: branches and users, stock, purchases, transfers, sales and dues, returns, expenses and cash closing, reports, the audit log, and the server and backup files (Stage 11, tested on a test machine, not yet on a real server). Stage 12 (training and acceptance with real data) is PLANNED. Update the status labels as stages are built.
 
 | Label | Meaning |
 |---|---|
