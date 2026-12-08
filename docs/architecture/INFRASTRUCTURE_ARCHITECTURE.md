@@ -24,7 +24,9 @@ flowchart LR
 Server size is an open decision; this application is small (a few branches, a few users). Choose the provider and size with the client; I do not have current prices.
 
 ## Configuration through the environment
-Planned variables: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, plus `DJANGO_STATIC_ROOT` / storage settings and secure-cookie flags. Use individual variables so no extra package is needed.
+**IMPLEMENTED (2026-12-08).** Settings are read by `config/env.py`; the full list with explanations is in `.env.example` at the project root:
+`DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_CONN_MAX_AGE`, `DJANGO_STATIC_ROOT`, `DJANGO_MEDIA_ROOT`, `DJANGO_SECURE_SSL`, `DJANGO_HSTS_SECONDS`.
+In development, copy `.env.example` to `.env`. No extra package is needed: `config/env.py` reads the file itself.
 
 Rules: no passwords, IP addresses or server paths in code; secrets are never committed; the production environment file is readable only by the application user.
 

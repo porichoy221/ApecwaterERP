@@ -1,1 +1,5 @@
-Django>=5.0,<5.3
+# Exact versions, so every computer and server installs the same code.
+# Django 5.2 is a long-term support release (security fixes until April 2028).
+Django==5.2.20
+# PostgreSQL driver. The [binary] extra needs no compiler to install.
+psycopg[binary]==3.3.9

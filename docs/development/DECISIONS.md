@@ -9,12 +9,12 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 | D-03 | Custom user model from the start | DECIDED |
 | D-04 | One head branch enforced by the database | DECIDED |
 | D-05 | `PROTECT` on branch/financial foreign keys | DECIDED |
-| D-06 | SQLite in development, PostgreSQL in production | DECIDED |
+| D-06 | PostgreSQL in every environment (was: SQLite in development) | IMPLEMENTED |
 | D-07 | Customer balance from an append-only ledger, per branch | DECIDED |
 | D-08 | Stock = `Stock` table + `StockMovement` history | DECIDED |
 | D-09 | Reversals instead of edit/delete | DECIDED |
 | D-10 | Tailwind CSS | PENDING |
-| D-11 | Environment-based configuration | DECIDED |
+| D-11 | Environment-based configuration | IMPLEMENTED |
 | D-12 | One customer record, due split per branch | DECIDED |
 | D-13 | Receiver confirms transfers; goods "in transit" meanwhile | DECIDED |
 
@@ -33,8 +33,8 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 ## D-05 PROTECT
 **Why:** deleting a branch or user must not silently delete related records. **Trade-off:** deleting needs an explicit step; use `is_active=False` instead.
 
-## D-06 SQLite then PostgreSQL
-**Why:** SQLite needs no setup, fast for learning and early stages. PostgreSQL is the confirmed production database (safe concurrent writes, row locks, better backup tooling). **Risk:** row locking and concurrency differ between them. **Decision update:** use PostgreSQL in development from Stage 1 so stock logic is tested where it will run.
+## D-06 PostgreSQL everywhere (originally: SQLite then PostgreSQL)
+**Why:** SQLite needs no setup, fast for learning and early stages. PostgreSQL is the confirmed production database (safe concurrent writes, row locks, better backup tooling). **Risk:** row locking and concurrency differ between them. **Decision update:** use PostgreSQL in development from Stage 1 so stock logic is tested where it will run. **Implemented 2026-12-08:** `config/settings.py` uses only PostgreSQL; SQLite support was removed.
 
 ## D-07 Ledger
 **Why:** a stored "due" number cannot explain itself and is easily corrupted; summing append-only lines always can be audited and reversed. **Alternative:** a balance column updated in place (rejected: silent errors). **Trade-off:** balances are computed; add indexes or a cached total later if slow.
@@ -49,7 +49,7 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 Requirement lists it. Options: (a) add Tailwind through its standalone build step; (b) keep plain CSS. Decide before building many pages, because restyling later costs more. Record the choice here.
 
 ## D-11 Environment configuration
-**Why:** the same code must run on a laptop, a VPS or several servers (`SCALABILITY.md`). Applies to database settings too; production must refuse to start if secrets are missing.
+**Why:** the same code must run on a laptop, a VPS or several servers (`SCALABILITY.md`). Applies to database settings too; production must refuse to start if secrets are missing. **Implemented 2026-12-08:** `config/env.py` reads the variables (and an optional `.env` file in development) without any extra package; the app refuses to start without `DJANGO_SECRET_KEY` and the `DB_*` values; `DEBUG` defaults to off. All variables are listed in `.env.example`.
 
 ## D-12 Shared customer, branch-split due
 **Why:** the same person may buy at two branches; one record avoids duplicates while each branch's due stays separate, as required.

@@ -9,14 +9,18 @@
 4. Secure settings from `../security/SECURITY_GUIDE.md` (HTTPS redirect, secure cookies, HSTS).
 5. A safe default: a missing `DJANGO_SECRET_KEY` must stop the app in production.
 
-## Environment variables
-| Variable | Status | Example / note |
+## Environment variables (IMPLEMENTED in `config/settings.py`; full list in `.env.example`)
+| Variable | Required | Example / note |
 |---|---|---|
-| `DJANGO_SECRET_KEY` | PLANNED | long random value |
-| `DJANGO_DEBUG` | PLANNED | `0` in production |
-| `DJANGO_ALLOWED_HOSTS` | PLANNED | `erp.example.com` (comma separated) |
-| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | PLANNED | PostgreSQL connection |
-| `DJANGO_STATIC_ROOT` | PLANNED | folder for collected static files |
+| `DJANGO_SECRET_KEY` | yes | long random value; the app will not start without it |
+| `DJANGO_DEBUG` | no | leave unset or `0` in production (default is off) |
+| `DJANGO_ALLOWED_HOSTS` | yes in production | `erp.example.com` (comma separated) |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | yes in production | `https://erp.example.com` |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | yes | PostgreSQL connection |
+| `DB_HOST`, `DB_PORT` | no | default `localhost`, `5432` |
+| `DJANGO_STATIC_ROOT`, `DJANGO_MEDIA_ROOT` | no | folders for collected static files and uploads |
+| `DJANGO_SECURE_SSL` | no | default `1` (HTTPS redirect and secure cookies when DEBUG is off) |
+| `DJANGO_HSTS_SECONDS` | no | default `3600`; raise to `31536000` once HTTPS is stable |
 
 Keep them in a file readable only by the application user (for example loaded by the service manager); never in git.
 
@@ -30,7 +34,7 @@ Keep them in a file readable only by the application user (for example loaded by
 7. Create the first user: `python manage.py createsuperuser`, then make sure its role is Owner (see `../security/PERMISSIONS.md`). Never load demo data on a production database.
 8. Run Gunicorn as a service, for example: `gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3`
 9. Configure Nginx to proxy to Gunicorn and serve static files; enable HTTPS with a certificate.
-10. `DJANGO_DEBUG=0 python manage.py check --deploy` shows no warnings.
+10. `python manage.py check --deploy` (with the production variables) shows no warnings except W005 and W021 (HSTS subdomains/preload). Those two are deliberate until the domain and its subdomains are known.
 11. Set up daily backups and perform a restore test (`../security/BACKUP_AND_RECOVERY.md`).
 12. Log in as Owner remotely and complete a test sale on a test branch.
 

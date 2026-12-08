@@ -2,6 +2,17 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 1 preparation, step 2: configuration and PostgreSQL
+- `config/env.py` (new): reads settings from environment variables and an optional `.env` file, with no extra package.
+- `config/settings.py`: `DEBUG` now defaults to **off**; no fallback secret key (the app refuses to start without one); database switched from SQLite to **PostgreSQL** read from `DB_*` variables; added `STATIC_ROOT`, `MEDIA_ROOT`, `STORAGES`, `CSRF_TRUSTED_ORIGINS`; HTTPS redirect, secure cookies and HSTS turn on automatically when `DEBUG` is off.
+- `requirements.txt`: exact versions, `Django==5.2.20` (LTS) and `psycopg[binary]==3.3.9`.
+- `.env.example` (new) lists every variable. `.gitignore` now also ignores `.env`, `staticfiles/`, `media/`, logs and editor folders.
+- Verified: `check` has no issues; `migrate` runs on PostgreSQL 16; all 9 existing tests pass on PostgreSQL; `check --deploy` leaves only W005/W021 (HSTS subdomains/preload, deliberate); the app refuses to start without `DJANGO_SECRET_KEY`.
+
+## 2026-12-08 - Stage 1 code and documentation imported into Git
+- Stage 1 code (`apecwater-stage1.zip`) and this documentation set combined in one repository, first commit unchanged. The documentation README is kept as `docs/README.md`.
+- Note: the entry below says the Stage 1 prototype was discarded; the owner has since supplied that Stage 1 code and it is now the project's base.
+
 ## 2026-12-08 - Documentation set created
 - Created the `docs/` tree, `README.md` and `CLAUDE.md`.
 - **No application code exists.** Every feature is PLANNED.

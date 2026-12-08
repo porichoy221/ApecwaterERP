@@ -28,11 +28,7 @@ Restore into an empty database:
 createdb -h "$DB_HOST" -U "$DB_USER" apec_restore_test
 pg_restore --no-owner -h "$DB_HOST" -U "$DB_USER" -d apec_restore_test apec_2026-12-08.dump
 ```
-During development with SQLite, a safe copy is:
-```
-sqlite3 db.sqlite3 ".backup 'backup.sqlite3'"
-```
-(Do not copy the file with a plain `cp` while the app is writing.)
+The project uses PostgreSQL in development too, so the same `pg_dump` command backs up a development database. (SQLite is no longer used.)
 
 ## Restore drill (do this before launch, then every quarter)
 1. Take the latest backup from the *off-server* location (not from the server itself).
