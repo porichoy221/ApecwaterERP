@@ -129,6 +129,15 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Opening = previous counted; first needs opening; one closing per day, in order, not in the future; closed day unchangeable; CHECKs | EX-05 |
 | Pages: salesman closes the day but has no expense pages; accountant adds employee and pays salary; other branch hidden | permissions |
 
+## Stage 9 tests (all IMPLEMENTED, `reports/tests/test_reports.py`)
+| Test | Protects |
+|---|---|
+| Net sales = sum of invoice totals = ledger sale lines + walk-in totals; discounts; returns = return values | reconcile, D-27 |
+| Cost of goods sold with free items, restocked and damaged returns; gross and net profit | BUSINESS_RULES 8 |
+| Money received by method (return credits left out) and refunds by method | PA-01, D-27 |
+| All branches, month grouping, empty period, reversed expenses left out, Head Office expenses only when asked | RP-01, RP-03 |
+| Pages: owner sees all; salesman only own sales and no profit; manager/accountant only own branches; bad dates refused | permissions |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Profit report - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="page-title">Profit report</h1>
+  {% include 'reports/_filters.html' %}
+  {% if report %}
+  <div class="grid gap-6 md:grid-cols-2">
+    <table class="data-table">
+      <tbody>
+        <tr><td>Net sales</td><td class="num">{{ report.sales.net_sales }}</td></tr>
+        <tr><td>- Returns</td><td class="num">{{ report.sales.returns }}</td></tr>
+        <tr><td>- Cost of goods sold</td><td class="num">{{ report.sales.cost }}</td></tr>
+        <tr class="font-semibold"><td>Gross profit</td><td class="num">{{ report.sales.gross_profit }}</td></tr>
+        <tr><td>- Expenses</td><td class="num">{{ report.expenses.total }}</td></tr>
+        <tr class="font-bold"><td>Net profit</td><td class="num {% if report.net_profit < 0 %}text-red-700{% endif %}">{{ report.net_profit }}</td></tr>
+      </tbody>
+    </table>
+    <table class="data-table">
+      <thead><tr><th>Expense category</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+      {% for r in report.expenses.rows %}<tr><td>{{ r.category__name }}</td><td class="num">{{ r.total }}</td></tr>
+      {% empty %}<tr><td colspan="2">No expenses.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-2 text-xs text-slate-500">Expenses by their date, reversed ones left out{% if head_office %}, Head Office expenses included{% endif %}. Salaries are in "Salary/bonus".</p>
+  {% endif %}
+</div>
+{% endblock %}

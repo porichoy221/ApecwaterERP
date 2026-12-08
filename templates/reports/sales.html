@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Sales report - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="page-title">{% if own_only %}My sales{% else %}Sales report{% endif %}</h1>
+  {% with show_group=True %}{% include 'reports/_filters.html' %}{% endwith %}
+  {% if report %}
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Period</th><th class="num">Invoices</th><th class="num">Before discount</th><th class="num">Discounts</th><th class="num">Net sales</th><th class="num">Returns</th>
+      {% if not own_only %}<th class="num">Cost of goods</th><th class="num">Gross profit</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r in report.rows %}
+      <tr><td class="whitespace-nowrap">{% if form.cleaned_data.group == 'month' %}{{ r.period|date:"M Y" }}{% elif form.cleaned_data.group == 'year' %}{{ r.period|date:"Y" }}{% else %}{{ r.period|date:"d M Y" }}{% endif %}</td>
+        <td class="num">{{ r.invoices }}</td><td class="num">{{ r.gross }}</td><td class="num">{{ r.discounts }}</td><td class="num">{{ r.net_sales }}</td><td class="num">{{ r.returns }}</td>
+        {% if not own_only %}<td class="num">{{ r.cost }}</td><td class="num font-semibold">{{ r.gross_profit }}</td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="8">No sales in this period.</td></tr>{% endfor %}
+    {% with t=report.totals %}
+      <tr class="font-semibold"><td>Total</td><td class="num">{{ t.invoices }}</td><td class="num">{{ t.gross }}</td><td class="num">{{ t.discounts }}</td><td class="num">{{ t.net_sales }}</td><td class="num">{{ t.returns }}</td>
+        {% if not own_only %}<td class="num">{{ t.cost }}</td><td class="num">{{ t.gross_profit }}</td>{% endif %}</tr>
+    {% endwith %}
+    </tbody>
+  </table>
+  </div>
+  <p class="mt-2 text-xs text-slate-500">Net sales are after item and invoice discounts (VAT included). Returns count on the day they are approved. Cost = latest purchase price at the time of sale; items returned to stock take their cost back, damaged ones do not.</p>
+  {% endif %}
+</div>
+{% if money %}
+<div class="panel">
+  <h2 class="mb-2 font-semibold">Money received from customers, by method</h2>
+  <table class="data-table max-w-xl">
+    <thead><tr><th>Method</th><th class="num">Received</th><th class="num">Given back (returns)</th><th class="num">Net</th></tr></thead>
+    <tbody>
+    {% for r in money.rows %}<tr><td>{{ r.method }}</td><td class="num">{{ r.received }}</td><td class="num">{{ r.refunded }}</td><td class="num">{{ r.net }}</td></tr>
+    {% empty %}<tr><td colspan="4">Nothing received.</td></tr>{% endfor %}
+    <tr class="font-semibold"><td>Total</td><td class="num">{{ money.received }}</td><td class="num">{{ money.refunded }}</td><td></td></tr>
+    </tbody>
+  </table>
+  <p class="mt-2 text-xs text-slate-500">Includes payments of old dues and advances. Return credits are not money and are left out.</p>
+</div>
+{% endif %}
+{% endblock %}
