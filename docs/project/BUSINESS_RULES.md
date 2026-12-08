@@ -29,6 +29,7 @@ stateDiagram-v2
 - **[C]** Receiving branch must confirm before the goods enter its *available* stock.
 - **[C]** When the sender creates the transfer, the sender's stock goes down immediately and the goods are "in transit" (neither lost nor sellable). On rejection or cancellation they return to the sender. (Proposed, accepted by the owner 2026-12-08.)
 - **[C]** Owner, Manager and **Salesman** may send, receive, reject and cancel, at their own branches (Owner: any). Receive and reject belong to the receiving branch; cancel to the sending branch. Accountants only view (owner, 2026-12-08).
+- **[C]** The status can be changed later (owner, 2026-12-08, D-33). A received, rejected or cancelled transfer can be put back "in transit", and then decided again, by an Owner or a Manager of the branch that holds the goods, with a reason. The stock moves back first, which is refused if the goods are gone. Every change is kept in the transfer's history and the audit log.
 - **[C]** Reject and cancel need a reason. A transfer is decided once (the row is locked, so receive and cancel at the same moment cannot both succeed).
 - **[P]** Receiving is all or nothing; a broken or missing item is then fixed with a stock adjustment (with reason).
 - **[P]** Everyone sees the transfers of their own branches (sent or received).

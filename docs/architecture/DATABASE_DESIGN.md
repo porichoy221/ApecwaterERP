@@ -95,6 +95,7 @@ Supplier balance = sum of `SupplierLedgerEntry.amount` for the supplier over **a
 |---|---|---|
 | `StockTransfer` | from_branch, to_branch, status (pending/received/rejected/cancelled), note, created_by, created_at, decided_by, decided_at, decision_reason | from_branch != to_branch; pending has no decision, every other status has decided_by and decided_at; rejected/cancelled need a reason |
 | `StockTransferItem` | transfer, product, quantity (Decimal) | quantity > 0; unique (transfer, product) |
+| `TransferStatusChange` (D-33) | transfer, from_status (empty = sent), to_status, changed_by, changed_at, reason | append-only (save/delete refused after creation); one row per status change |
 
 All foreign keys `PROTECT`. Status changes only through `transfers.services` (row locked). In-transit stock = items of pending transfers.
 

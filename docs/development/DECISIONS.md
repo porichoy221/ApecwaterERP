@@ -192,3 +192,14 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 - **Walk-in exchange or credit:** type the customer's phone and name, and a new customer is added (D-31) in the same transaction as the return.
 - No change to how stock and money move: the return and the new sale use the existing rules (D-25).
 
+## D-33 A transfer's status can be changed after it is entered
+**Decision (owner request 2026-12-08: "after a transfer is entered, an edit option is needed so the status can be changed later"):**
+- **"Change status" page** (on the transfer and in the list):
+  - **In transit:** received, rejected or cancelled, with the same rules as before (receiver / sender, Owner, Manager or Salesman).
+  - **Decided:** an Owner or a Manager of the branch that now holds the goods can put the transfer back "in transit" or choose another status, with a reason. The receiver holds the goods after "received" and the sender holds them after "rejected" or "cancelled".
+- **Safe:** nothing is edited away (CLAUDE.md rule 4).
+  - The stock moves back first through `change_stock`, as a "Transfer out" movement with the reason. This is refused if the goods are gone (for example, sold), and then nothing changes.
+  - Every step is a row in the new append-only `TransferStatusChange` (migration `transfers/0002`), shown as "History" on the transfer, plus `transfer.reopened` in the audit log.
+  - The transfer row shows the current status. Its old decision is kept in the history.
+- **Not built:** editing the items or quantities of a sent transfer. Cancel it and send a new one, so stock always matches the movements.
+

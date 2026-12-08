@@ -2,6 +2,12 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Change a transfer's status later (owner request, D-33)
+- **"Change status"** on each transfer and in the transfer list. A transfer in transit can be received, rejected or cancelled. An Owner or Manager can put a decided transfer back in transit, or change it to another status, with a reason. The stock moves back first.
+- **History on every transfer:** a new append-only `TransferStatusChange` table (migration `transfers/0002`), also in the audit log (`transfer.reopened`).
+- Refused if the goods are no longer there.
+- 8 new tests (308 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - Returns and exchanges made easy to enter (owner request, D-32)
 - **Returns page:** a "New return / exchange" button. Find the invoice by number, phone or name.
 - **Return page:** choose Exchange, Money back or Credit. An exchange opens the new-sale page for the same customer, and the returned value pays for the new items. A salesman's exchange gets a "Make exchange sale" button after approval.

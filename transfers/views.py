@@ -10,7 +10,7 @@ from accounts.models import User
 from accounts.permissions import RoleRequiredMixin
 from inventory import services as inventory_services
 from . import services
-from .forms import ReasonForm, TransferForm, TransferItemFormSet
+from .forms import ReasonForm, StatusChangeForm, TransferForm, TransferItemFormSet
 from .models import StockTransfer
 
 ALL_ROLES = tuple(User.Role.values)
@@ -51,6 +51,8 @@ class TransferDetailView(RoleRequiredMixin, DetailView):
         ctx['items'] = t.items.select_related('product')
         ctx['can_decide'] = t.is_pending and user.can_transfer and user.can_work_at_branch(t.to_branch)
         ctx['can_cancel'] = t.is_pending and user.can_transfer and user.can_work_at_branch(t.from_branch)
+        ctx['can_change'] = bool(services.allowed_statuses(user, t))
+        ctx['history'] = t.status_changes.select_related('changed_by')
         return ctx
 
 
@@ -153,3 +155,39 @@ class TransferCancelView(ReasonActionView):
     def run(self, reason):
         services.cancel_transfer(user=self.request.user, transfer=self.transfer, reason=reason)
         self.done_message = f'Transfer #{self.transfer.pk} cancelled; goods back in {self.transfer.from_branch}.'
+
+
+class TransferStatusView(TransferActionMixin, FormView):
+    """"Change status" page (owner request 2026-12-08, D-33): receive, reject
+    or cancel a transfer in transit, or put a decided one back in transit
+    (Owner/Manager, with a reason) and decide it again."""
+
+    template_name = 'transfers/status.html'
+    form_class = StatusChangeForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs.update(transfer=self.transfer, statuses=services.allowed_statuses(self.request.user, self.transfer))
+        return kwargs
+
+    def get(self, request, *args, **kwargs):
+        if not services.allowed_statuses(request.user, self.transfer):
+            messages.error(request, 'You may not change the status of this transfer.')
+            return redirect('transfers_detail', pk=self.transfer.pk)
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(transfer=self.transfer, items=self.transfer.items.select_related('product'))
+        return ctx
+
+    def form_valid(self, form):
+        d = form.cleaned_data
+        try:
+            transfer = services.change_transfer_status(user=self.request.user, transfer=self.transfer,
+                                                       status=d['status'], reason=d['reason'])
+        except ERRORS as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        return self.done(f'Transfer #{transfer.pk} is now "{transfer.get_status_display()}". '
+                         'The change is in its history.')

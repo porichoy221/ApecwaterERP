@@ -27,6 +27,7 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 | Purchases, supplier payments | V C A | V C own | C | - |
 | Transfers: create, cancel (sending branch) | C | C own | - (view own) | C own (owner, 2026-12-08) |
 | Transfers: receive, reject (receiving branch) | A | A own | - (view own) | A own (owner, 2026-12-08) |
+| Transfers: change a decided status back (D-33), with reason | A | A own (branch holding the goods) | - | - |
 | Sales: create | C | C | - | C |
 | Sales: edit / cancel | R | R own | - | **never** |
 | Customer payments | C | C | C | C (at sale) |

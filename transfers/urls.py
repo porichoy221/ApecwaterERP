@@ -9,4 +9,5 @@ urlpatterns = [
     path('<int:pk>/receive/', views.TransferReceiveView.as_view(), name='transfers_receive'),
     path('<int:pk>/reject/', views.TransferRejectView.as_view(), name='transfers_reject'),
     path('<int:pk>/cancel/', views.TransferCancelView.as_view(), name='transfers_cancel'),
+    path('<int:pk>/status/', views.TransferStatusView.as_view(), name='transfers_status'),
 ]
