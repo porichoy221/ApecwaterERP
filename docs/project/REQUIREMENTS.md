@@ -49,9 +49,9 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | SA-03 | Sale records branch, salesman, customer, items, quantities, prices, discounts | Confirmed | IMPLEMENTED (Stage 5; tested) |
 | SA-04 | Customer purchase history | Confirmed | IMPLEMENTED (customer account page: invoices and ledger) |
 | SA-05 | Stock validated before a sale completes | Confirmed | IMPLEMENTED (same transaction as the sale; last-unit concurrency tested) |
-| SA-06 | Two-copy receipt, printed only when requested | Confirmed | PLANNED |
+| SA-06 | Two-copy receipt, printed only when requested. The customer copy (money receipt) is needed; the office copy is optional. Both print only when someone clicks Print (owner, 2026-12-08) | Confirmed | IMPLEMENTED (Stage 6, tested), D-24 |
 | SA-07 | Every product has a fixed minimum price; a sale may not go below it | Confirmed (owner, 2026-12-08) | IMPLEMENTED (line and invoice discounts checked; tested), D-18 |
-| SA-08 | Free items: any salesman may give an item free; stock goes down; the receipt shows the normal price and a discount of the same amount; no reason required; no separate report | Confirmed (owner, 2026-12-08) | IMPLEMENTED (on the invoice page; printing is Stage 6; tested), D-20 |
+| SA-08 | Free items: any salesman may give an item free; stock goes down; the receipt shows the normal price and a discount of the same amount; no reason required; no separate report | Confirmed (owner, 2026-12-08) | IMPLEMENTED (invoice page and printed receipt; tested), D-20 |
 | SA-09 | Discounts per item and per invoice, as a percentage or a fixed amount | Confirmed (owner, 2026-12-08; percent-or-amount reading to confirm) | IMPLEMENTED (tested), D-22 |
 | SA-10 | Walk-in sale without a customer, paid in full | Confirmed (owner, 2026-12-08) | IMPLEMENTED (tested) |
 | PA-01 | Methods: Cash, bKash, Nagad, Rocket, Bank, Card | Confirmed | IMPLEMENTED (`common.choices.PaymentMethod`) |

@@ -7,6 +7,12 @@
       <h1 class="page-title mb-1">Invoice <span class="font-mono">{{ sale.invoice_no }}</span></h1>
       <p class="text-sm text-slate-600">{{ sale.branch }} &middot; {{ sale.created_at|date:"d M Y H:i" }} &middot; Salesman: {{ sale.salesman }}</p>
     </div>
+    <div class="flex gap-2">
+      <a class="btn-primary" href="{% url 'sales_receipt' sale.pk 'customer' %}" target="_blank">Print customer receipt</a>
+      <a class="btn" href="{% url 'sales_receipt' sale.pk 'office' %}" target="_blank">Print office copy</a>
+    </div>
+  </div>
+  <div class="mb-3 flex justify-end">
     <div class="text-right text-sm">
       {% if sale.customer %}<a class="font-semibold" href="{% url 'sales_customer_account' sale.customer_id %}">{{ sale.customer.name }}</a><br>{{ sale.customer.phone }}<br>{{ sale.customer.address }}{% else %}<span class="text-slate-500">Walk-in customer</span>{% endif %}
     </div>
@@ -40,6 +46,6 @@
     <li>{{ a.amount }} from {{ a.payment.get_method_display }} payment of {{ a.payment.created_at|date:"d M Y" }}{% if a.payment.sale_id != sale.pk %} (earlier payment / advance){% endif %}</li>
   {% empty %}<li class="text-slate-500">Nothing paid yet.</li>{% endfor %}
   </ul>
-  <p class="mt-3 text-xs text-slate-500">A saved sale cannot be edited. Corrections and returns come with later stages. Printing the receipt is Stage 6.</p>
+  <p class="mt-3 text-xs text-slate-500">A saved sale cannot be edited. Corrections and returns come with later stages.</p>
 </div>
 {% endblock %}

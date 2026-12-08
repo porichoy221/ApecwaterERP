@@ -13,7 +13,7 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 | `purchasing` | Supplier, Purchase, PurchaseItem, SupplierPayment, reversals, SupplierLedgerEntry, `PaymentMethod` choices; `services.create_purchase()`, `pay_supplier()`, `reverse_purchase()`, `reverse_supplier_payment()`, `supplier_balance()`; `seed_demo_purchasing` | inventory, branches, accounts |
 | `transfers` | StockTransfer, StockTransferItem; `services.send_transfer()`, `receive_transfer()`, `reject_transfer()`, `cancel_transfer()` | inventory, branches, accounts |
 | `customers` | Customer (shared, phone normalised), list/forms, `seed_demo_customers` | - |
-| `sales` | Sale, SaleItem, InvoiceCounter, CustomerPayment, PaymentAllocation, CustomerLedgerEntry; `services.create_sale()`, `receive_payment()`, `customer_balance()`, `latest_purchase_cost()`; customer account page. (Planned `payments` app merged in here, D-23.) Receipts in Stage 6 | inventory, customers, purchasing (cost), branches, accounts, common |
+| `sales` | Sale, SaleItem, InvoiceCounter, CustomerPayment, PaymentAllocation, CustomerLedgerEntry; `services.create_sale()`, `receive_payment()`, `customer_balance()`, `latest_purchase_cost()`; customer account page; printable receipts, customer and office copy (`SaleReceiptView`, `templates/sales/receipt.html`, Stage 6, D-24). (Planned `payments` app merged in here, D-23.) | inventory, customers, purchasing (cost), branches, accounts, common |
 | `returns` | SaleReturn and exchanges | sales, inventory, payments |
 | `expenses` | ExpenseCategory, Expense, CashClosing | branches |
 | `reports` | Read-only reports; no tables | all of the above |

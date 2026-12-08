@@ -2,6 +2,13 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 6: receipts printed on demand
+- **Owner decision (2026-12-08, D-24):** the customer copy (money receipt) is needed; the office copy is optional. Both print only when someone clicks Print.
+- **Invoice page:** new buttons "Print customer receipt" and "Print office copy"; each opens a print page in a new tab.
+- **Print page** (`/sales/<id>/receipt/customer/` and `/office/`, `SaleReceiptView`, `templates/sales/receipt.html`): branch, invoice number and date, customer, salesman, items with price, discount and "(Free)", totals (VAT included), money received by method, the part used for older dues or kept as advance, the part paid from an advance, total paid and due on this invoice (as at printing), signature lines. The Print and Back buttons are hidden on paper (Tailwind `print:` styles; `static/css/app.css` rebuilt).
+- No new models or migrations. Same visibility as the invoice: other branches get 404.
+- 6 new tests (201 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - Stage 5: customers, sales, invoices, dues and advances
 - **New app `customers`** (migration `customers/0001`): shared `Customer`, phone normalised and unique; list with search by phone or name; new/edit forms.
 - **New app `sales`** (migration `sales/0001`): `Sale`, `SaleItem`, `InvoiceCounter`, `CustomerPayment`, `PaymentAllocation`, `CustomerLedgerEntry` (append-only). The planned `payments` app is merged into `sales` (D-23). `PaymentMethod` moved to `common/choices.py`.

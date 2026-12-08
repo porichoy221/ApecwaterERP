@@ -91,6 +91,16 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Roles and branch isolation on services and pages | permissions |
 | Sales and ledger lines cannot be edited or deleted; database CHECKs | append-only |
 
+## Stage 6 tests (all IMPLEMENTED, `sales/tests/test_views.py`, `ReceiptTests`)
+| Test | Protects |
+|---|---|
+| Both copies open for every role at the invoice's branch and show the copy name and invoice number | SA-06 |
+| The page prints only from the Print button (no automatic print) | D-24 |
+| The invoice page links to both copies | SA-06 |
+| Another branch and an unknown copy name get 404 | permissions |
+| Free items, the received methods, paid and due are shown | D-20, SA-06 |
+| Money split: part from an advance, part of today's payment kept for older dues or advance | PA-04, PA-05 |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

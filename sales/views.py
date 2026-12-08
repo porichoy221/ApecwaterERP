@@ -4,6 +4,7 @@ show the result. Lists go through `visible_to(user)`."""
 from django.contrib import messages
 from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import DetailView, FormView, ListView
 
@@ -44,7 +45,7 @@ class SaleListView(RoleRequiredMixin, ListView):
 
 
 class SaleDetailView(RoleRequiredMixin, DetailView):
-    """The invoice. Printing two copies is Stage 6."""
+    """The invoice page. Its Print buttons open SaleReceiptView."""
 
     allowed_roles = ALL_ROLES
     template_name = 'sales/detail.html'
@@ -61,6 +62,33 @@ class SaleDetailView(RoleRequiredMixin, DetailView):
         ctx['allocations'] = sale.allocations.select_related('payment')
         ctx['paid'] = services.amount_paid(sale)
         ctx['due'] = sale.total - ctx['paid']
+        return ctx
+
+
+class SaleReceiptView(SaleDetailView):
+    """A printable receipt (Stage 6). Two copies: `customer` (the money
+    receipt, given to the customer) and `office` (optional, kept by the shop).
+    Nothing prints by itself: the page opens and the user clicks Print
+    (owner, 2026-12-08). Same visibility as the invoice page."""
+
+    template_name = 'sales/receipt.html'
+    COPIES = {'customer': 'Customer copy', 'office': 'Office copy'}
+
+    def get_context_data(self, **kwargs):
+        copy = self.kwargs['copy']
+        if copy not in self.COPIES:
+            raise Http404('Unknown receipt copy.')
+        ctx = super().get_context_data(**kwargs)
+        ctx['copy_label'] = self.COPIES[copy]
+        ctx['is_office_copy'] = copy == 'office'
+        # Allocations from payments taken with this sale vs. from earlier
+        # payments (an advance or a later due payment). Today's money that did
+        # not go to this invoice paid older dues or became an advance.
+        zero = services.money(0)
+        from_today = sum((a.amount for a in ctx['allocations'] if a.payment.sale_id == self.object.pk), start=zero)
+        received = sum((p.amount for p in ctx['payments']), start=zero)
+        ctx['other_paid'] = ctx['paid'] - from_today
+        ctx['received_not_for_this_invoice'] = received - from_today
         return ctx
 
 
