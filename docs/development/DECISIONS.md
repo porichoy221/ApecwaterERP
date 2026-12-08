@@ -139,3 +139,13 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 - Automatic payroll (monthly salary sheets).
 - A breakdown of bKash, bank and other methods in the closing.
 - Reopening a closed day.
+
+## D-27 Reports read the saved records
+**Decision (Stage 9):** reports have no tables of their own. `reports.services` adds up the saved sales, sale lines, approved returns, payments and expenses, so a report can never disagree with the ledger (tested: net sales = ledger sale lines + walk-in totals; money received = payments without return credits).
+- **Returns** count on the day they are approved.
+- **Cost** uses the unit cost saved on each sale line. Items returned back to stock take their cost back; damaged ones do not.
+- **Periods** are any date range, per day, month or year (Asia/Dhaka dates).
+- **Salesman:** sees only his own sales, with no cost or profit.
+- **Head Office expenses** are in the profit report only when it covers all branches, for users who may see them.
+
+**Not built:** dedicated reports for purchases, stock value, transfers, dues and advances, salaries and cash closing. These are on their own pages for now and are listed for after launch.

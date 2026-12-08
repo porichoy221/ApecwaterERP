@@ -2,6 +2,14 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 9: sales and profit reports
+- **New app `reports`** (no tables, D-27):
+  - `sales_report()`: invoices, before discount, discounts, net sales, returns, cost of goods sold and gross profit, per day, month or year.
+  - `money_received()`: money received and given back, by method.
+  - `expenses_by_category()` and `profit_report()`: gross profit minus expenses = net profit.
+- **Pages:** Reports, with Sales and Profit tabs, filtered by branch (one or all of yours) and date range. A menu link "Reports" for everyone. Salesmen see only their own sales, with no cost or profit.
+- 11 new tests (258 in total) pass on PostgreSQL 16. They include checks that the report totals match the invoices, the customer ledger and the payments.
+
 ## 2026-12-08 - Stage 8: expenses, employees and daily cash closing
 - **Owner answers (2026-12-08, D-26):** Head Office and branch expenses; no approval; opening cash = previous counted cash; Owner, Manager, Accountant or Salesman closes the day; each salary has an employee record.
 - **New app `expenses`** (migrations `expenses/0001`, `0002` adds 8 categories):

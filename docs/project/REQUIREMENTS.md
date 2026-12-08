@@ -86,9 +86,9 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Reports
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| RP-01 | Owner: consolidated and per-branch reports | Confirmed | PLANNED |
-| RP-02 | Sales, purchases, inventory, transfers, customer dues/advances, expenses, payment methods, gross/net profit, salary payments, cash closing, returns/exchanges | Confirmed | PLANNED |
-| RP-03 | Daily, monthly, yearly | Confirmed | PLANNED |
+| RP-01 | Owner: consolidated and per-branch reports | Confirmed | IMPLEMENTED for sales and profit (Stage 9, tested) |
+| RP-02 | Sales, purchases, inventory, transfers, customer dues/advances, expenses, payment methods, gross/net profit, salary payments, cash closing, returns/exchanges | Confirmed | Partly IMPLEMENTED (Stage 9): sales, returns, payment methods, gross/net profit, expenses by category. Others are on their own pages; dedicated reports PLANNED (after launch) |
+| RP-03 | Daily, monthly, yearly | Confirmed | IMPLEMENTED (any date range, per day, month or year) |
 
 ## Security and reliability
 | ID | Requirement | Req | Build |
