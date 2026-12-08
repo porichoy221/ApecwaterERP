@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). Everything else under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -90,6 +90,14 @@ All money fields are `Decimal(12,2)`. Every financial table here is append-only 
 
 Supplier balance = sum of `SupplierLedgerEntry.amount` for the supplier over **all** branches (D-19). Positive = we owe.
 
+## Transfer models (IMPLEMENTED, Stage 4, app `transfers`)
+| Model | Fields | Database rules |
+|---|---|---|
+| `StockTransfer` | from_branch, to_branch, status (pending/received/rejected/cancelled), note, created_by, created_at, decided_by, decided_at, decision_reason | from_branch != to_branch; pending has no decision, every other status has decided_by and decided_at; rejected/cancelled need a reason |
+| `StockTransferItem` | transfer, product, quantity (Decimal) | quantity > 0; unique (transfer, product) |
+
+All foreign keys `PROTECT`. Status changes only through `transfers.services` (row locked). In-transit stock = items of pending transfers.
+
 ## Business models
 
 ```mermaid
@@ -126,7 +134,7 @@ erDiagram
 |---|---|---|
 | `Category`, `Product`, `Stock`, `StockMovement` | IMPLEMENTED, see above | |
 | `Supplier`, `Purchase`, `PurchaseItem`, `SupplierPayment`, `SupplierLedgerEntry` | IMPLEMENTED, see above | |
-| `StockTransfer`, `StockTransferItem` | from_branch, to_branch, status (pending/received/rejected), sent_by, confirmed_by | from_branch != to_branch |
+| `StockTransfer`, `StockTransferItem` | IMPLEMENTED, see above | |
 | `Customer` | Shared across branches: name, phone, address | phone unique (**PENDING:** can two customers share a phone?) |
 | `Sale`, `SaleItem` | Branch, salesman, customer, invoice number, discount, total; items store price, line discount, `is_free` (D-20) and **unit cost at time of sale** | `invoice_no` unique; line price >= product minimum price (D-18) |
 | `Payment` | Amount and method (cash, bKash, Nagad, Rocket, bank, card); several per sale | |

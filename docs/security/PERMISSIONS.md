@@ -25,8 +25,8 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 | Stock view | V all | V own | V own | V own |
 | Opening stock / adjustment (reason required) | C A | C A own | C (needs approval) | - |
 | Purchases, supplier payments | V C A | V C own | C | - |
-| Transfers: create | C | C own | - | - |
-| Transfers: confirm receipt | A | A own (receiving branch) | - | - |
+| Transfers: create, cancel (sending branch) | C | C own | - (view own) | C own (owner, 2026-12-08) |
+| Transfers: receive, reject (receiving branch) | A | A own | - (view own) | A own (owner, 2026-12-08) |
 | Sales: create | C | C | - | C |
 | Sales: edit / cancel | R | R own | - | **never** |
 | Customer payments | C | C | C | C (at sale) |
@@ -57,6 +57,15 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 
 - Role groups: `User.PURCHASE_ROLES`, `User.REVERSAL_ROLES`; the services check role and branch again.
 - **Differs from the proposed matrix:** "A" (approve) for purchases has no workflow yet; the Owner sees everything and can reverse.
+
+## Stage 4 as built (IMPLEMENTED, tested)
+| Page / action | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Transfers list and detail | all | sent from or to own branches | own branch | own branch |
+| Send; cancel (reason) | any branch | from own branches | 403 | from own branch |
+| Receive; reject (reason) | any branch | at own branches | 403 | at own branch |
+
+- Role group `User.TRANSFER_ROLES`; the services check role and the right branch side again. A transfer of another branch returns 404.
 
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.

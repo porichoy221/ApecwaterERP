@@ -15,6 +15,7 @@
       <a class="text-sky-100 hover:text-white" href="{% url 'dashboard' %}">Dashboard</a>
       <a class="text-sky-100 hover:text-white" href="{% url 'inventory_stock' %}">Stock</a>
       <a class="text-sky-100 hover:text-white" href="{% url 'inventory_products' %}">Products</a>
+      <a class="text-sky-100 hover:text-white" href="{% url 'transfers_list' %}">Transfers</a>
       {% if user.can_purchase %}<a class="text-sky-100 hover:text-white" href="{% url 'purchasing_purchases' %}">Purchases</a>
       <a class="text-sky-100 hover:text-white" href="{% url 'purchasing_suppliers' %}">Suppliers</a>{% endif %}
       {% if user.can_view_branch_list %}<a class="text-sky-100 hover:text-white" href="{% url 'branch_list' %}">Branches</a>{% endif %}

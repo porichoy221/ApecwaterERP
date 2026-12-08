@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Receive transfer #{{ transfer.pk }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel max-w-2xl">
+  <h1 class="page-title">Receive transfer #{{ transfer.pk }}</h1>
+  <p class="mb-4 text-sm text-slate-600">Check the goods from {{ transfer.from_branch }} before confirming. After you confirm, they are added to {{ transfer.to_branch }} stock. If something is broken or missing, receive the transfer and then record a stock adjustment with the reason, or reject the whole transfer.</p>
+  <table class="data-table mb-4">
+    <thead><tr><th>Product</th><th class="num">Quantity</th></tr></thead>
+    <tbody>{% for i in items %}<tr><td><span class="font-mono">{{ i.product.code }}</span> {{ i.product.name }}</td><td class="num">{{ i.quantity|floatformat:"-2" }} {{ i.product.get_unit_display }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <form method="post" class="flex gap-2">{% csrf_token %}
+    <button class="btn-primary" type="submit">Confirm: all goods received</button>
+    <a class="btn" href="{% url 'transfers_detail' transfer.pk %}">Back</a>
+  </form>
+</div>
+{% endblock %}

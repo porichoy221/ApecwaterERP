@@ -1,6 +1,6 @@
 # Module Guide
 
-Status: `accounts`, `branches`, `dashboard`, `inventory` and `purchasing` are IMPLEMENTED; the rest are PLANNED.
+Status: `accounts`, `branches`, `dashboard`, `inventory`, `purchasing` and `transfers` are IMPLEMENTED; the rest are PLANNED.
 
 A "module" is a Django app. Each owns its tables, pages and business rules.
 
@@ -11,7 +11,7 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 | `branches` | `Branch`, `visible_to(user)`, branch list page | - (views use `accounts.permissions`, see D-15) |
 | `inventory` | Category, Product, Stock, StockMovement; `services.change_stock()` (the only way to change stock), `enter_opening_stock()`, `adjust_stock()`; `seed_demo_inventory` command | branches, accounts (User for `created_by` and role groups) |
 | `purchasing` | Supplier, Purchase, PurchaseItem, SupplierPayment, reversals, SupplierLedgerEntry, `PaymentMethod` choices; `services.create_purchase()`, `pay_supplier()`, `reverse_purchase()`, `reverse_supplier_payment()`, `supplier_balance()`; `seed_demo_purchasing` | inventory, branches, accounts |
-| `transfers` | StockTransfer and items | inventory |
+| `transfers` | StockTransfer, StockTransferItem; `services.send_transfer()`, `receive_transfer()`, `reject_transfer()`, `cancel_transfer()` | inventory, branches, accounts |
 | `customers` | Customer | branches |
 | `sales` | Sale, SaleItem, invoice numbers, receipts | inventory, customers, payments |
 | `payments` | Payment, PaymentAllocation, LedgerEntry | customers, branches |

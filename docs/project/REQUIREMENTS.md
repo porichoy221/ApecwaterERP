@@ -11,7 +11,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | BR-03 | Each branch has separate inventory | Confirmed | IMPLEMENTED (`Stock` per branch; tested) |
 | BR-04 | Owner sees all branches | Confirmed | IMPLEMENTED (branch list; tested) |
 | BR-05 | Managers access their assigned branch(es) | Confirmed | IMPLEMENTED (main branch + `extra_branches`; tested) |
-| BR-06 | Branch-to-branch stock transfer; receiver confirms before stock becomes available | Confirmed | PLANNED |
+| BR-06 | Branch-to-branch stock transfer; receiver confirms before stock becomes available | Confirmed | IMPLEMENTED (Stage 4; pending/received/rejected/cancelled paths tested) |
 
 ## Users and permissions
 | ID | Requirement | Req | Build |
@@ -114,7 +114,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | C-4 | Django's default `createsuperuser` skips model validation and gives the default role | Provide a safe way to create the first Owner (`PERMISSIONS.md`). Found while prototyping Stage 1. **IMPLEMENTED 2026-12-08:** `accounts.models.AppUserManager` makes `createsuperuser` create an Owner, and the database constraint `non_owner_must_have_branch` rejects any non-owner without a branch. |
 | C-5 | `DEBUG` and `SECRET_KEY` fallbacks | Production must fail to start if they are missing (`SECURITY_GUIDE.md`). **Resolved 2026-12-08:** DEBUG defaults to off; no fallback secret key. |
 | C-6 | Which tables carry a `branch` | Data that belongs to one branch (stock, sales, payments, ledger lines, expenses, cash closings, transfers) has a `branch` foreign key. Shared master data has no branch: `Category`, `Product`, `Customer`, `Supplier`. **Resolved 2026-12-08:** supplier balances are company-wide (D-19); purchases and payments still record their branch. |
-| C-7 | Where "in transit" stock lives during a transfer | `Stock` holds only per-branch quantities. Decide before Stage 4: e.g. derive in-transit from pending `StockTransfer` rows (no extra stock table). |
+| C-7 | Where "in transit" stock lives during a transfer | `Stock` holds only per-branch quantities. **Resolved (Stage 4):** in-transit = items of pending `StockTransfer` rows; no extra stock table. |
 | C-8 | Invoice numbers without duplicates | `<branch code>-<running number>` needs a per-branch counter row locked with `select_for_update()` inside the sale transaction, plus `unique=True` as the last guard. Decide before Stage 5. |
 | C-9 | "Allocations never exceed the payment" | A database constraint cannot sum several rows; enforce it in the payment service (inside the transaction) and test it. |
 | C-10 | Head Office expenses | Nullable `branch` (null = Head Office) or a flag. Decide before Stage 8. |

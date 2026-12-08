@@ -1,0 +1,126 @@
+"""Business actions for stock transfers. Views call these; nothing else
+changes a transfer.
+
+Each action checks permission again (role AND branch), runs in one
+transaction, locks the transfer row so two people cannot decide the same
+transfer at once, and moves stock only through `change_stock()`.
+"""
+
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.utils import timezone
+
+from inventory import services as inventory_services
+from inventory.models import StockMovement
+from .models import StockTransfer, StockTransferItem
+
+
+class TransferError(Exception):
+    """A transfer action that cannot be done. The message is shown to the user."""
+
+
+def _check(user, branch, action):
+    if not (user.can_transfer and user.can_work_at_branch(branch)):
+        raise PermissionDenied(f'You are not allowed to {action} for {branch}.')
+
+
+def _require_reason(reason):
+    reason = (reason or '').strip()
+    if not reason:
+        raise TransferError('A reason is required.')
+    return reason
+
+
+def send_transfer(*, user, from_branch, to_branch, items, note=''):
+    """Create a transfer and take the goods out of the sender's stock.
+    `items` is a list of (product, quantity). Nothing is saved if any
+    product does not have enough stock."""
+    _check(user, from_branch, 'send stock')
+    if from_branch == to_branch:
+        raise TransferError('Choose a different receiving branch.')
+    if not (from_branch.is_active and to_branch.is_active):
+        raise TransferError('Both branches must be active.')
+    if not items:
+        raise TransferError('A transfer needs at least one item.')
+
+    lines, seen = [], set()
+    for product, quantity in items:
+        if product.pk in seen:
+            raise TransferError(f'{product.code} is listed twice. Put it on one line.')
+        seen.add(product.pk)
+        quantity = inventory_services.clean_quantity(product, quantity)
+        if quantity <= 0:
+            raise TransferError(f'Quantity of {product.code} must be more than zero.')
+        lines.append((product, quantity))
+
+    with transaction.atomic():
+        transfer = StockTransfer.objects.create(
+            from_branch=from_branch, to_branch=to_branch, note=note.strip(), created_by=user)
+        for product, quantity in sorted(lines, key=lambda line: line[0].pk):
+            StockTransferItem.objects.create(transfer=transfer, product=product, quantity=quantity)
+            # Raises InsufficientStock (and rolls everything back) if short.
+            inventory_services.change_stock(
+                branch=from_branch, product=product, change=-quantity,
+                movement_type=StockMovement.Type.TRANSFER_OUT, user=user,
+                reason=f'Transfer #{transfer.pk} to {to_branch}')
+    return transfer
+
+
+def _lock_pending(transfer):
+    transfer = StockTransfer.objects.select_for_update().get(pk=transfer.pk)
+    if not transfer.is_pending:
+        raise TransferError(f'Transfer #{transfer.pk} is already {transfer.get_status_display().lower()}.')
+    return transfer
+
+
+def _finish(transfer, user, status, reason=''):
+    transfer.status = status
+    transfer.decided_by = user
+    transfer.decided_at = timezone.now()
+    transfer.decision_reason = reason
+    transfer.save(update_fields=['status', 'decided_by', 'decided_at', 'decision_reason'])
+
+
+def _return_to_sender(transfer, user, why):
+    for item in transfer.items.select_related('product').order_by('product_id'):
+        inventory_services.change_stock(
+            branch=transfer.from_branch, product=item.product, change=item.quantity,
+            movement_type=StockMovement.Type.TRANSFER_RETURN, user=user,
+            reason=f'Transfer #{transfer.pk} {why}')
+
+
+def receive_transfer(*, user, transfer):
+    """The receiving branch confirms: only now does the stock become
+    available there."""
+    _check(user, transfer.to_branch, 'receive stock')
+    with transaction.atomic():
+        transfer = _lock_pending(transfer)
+        for item in transfer.items.select_related('product').order_by('product_id'):
+            inventory_services.change_stock(
+                branch=transfer.to_branch, product=item.product, change=item.quantity,
+                movement_type=StockMovement.Type.TRANSFER_IN, user=user,
+                reason=f'Transfer #{transfer.pk} from {transfer.from_branch}')
+        _finish(transfer, user, StockTransfer.Status.RECEIVED)
+    return transfer
+
+
+def reject_transfer(*, user, transfer, reason):
+    """The receiving branch refuses the goods: they go back to the sender."""
+    _check(user, transfer.to_branch, 'reject stock')
+    reason = _require_reason(reason)
+    with transaction.atomic():
+        transfer = _lock_pending(transfer)
+        _return_to_sender(transfer, user, f'rejected by {transfer.to_branch}: {reason}')
+        _finish(transfer, user, StockTransfer.Status.REJECTED, reason)
+    return transfer
+
+
+def cancel_transfer(*, user, transfer, reason):
+    """The sending branch takes the transfer back before it is received."""
+    _check(user, transfer.from_branch, 'cancel transfers')
+    reason = _require_reason(reason)
+    with transaction.atomic():
+        transfer = _lock_pending(transfer)
+        _return_to_sender(transfer, user, f'cancelled by sender: {reason}')
+        _finish(transfer, user, StockTransfer.Status.CANCELLED, reason)
+    return transfer

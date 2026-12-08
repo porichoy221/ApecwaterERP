@@ -1,6 +1,6 @@
 # Testing Guide
 
-**Status:** 120 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py`, `inventory/tests/` and `purchasing/tests/`.
+**Status:** 149 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py`, `inventory/tests/`, `purchasing/tests/` and `transfers/tests/`.
 
 ## Commands
 ```
@@ -61,6 +61,18 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Role and branch checks in services and pages | permissions |
 | Purchases, payments and ledger lines can't be edited or deleted; ledger sign/link CHECKs | append-only |
 | Purchase form end to end (decimal metres, half-filled line, service error, other branch) | UI |
+
+## Stage 4 tests (all IMPLEMENTED, `transfers/tests/`)
+| Test | Protects |
+|---|---|
+| Send takes stock out; receiver gets nothing until it confirms | BR-06, in transit |
+| Not enough stock saves nothing; same branch, empty, duplicate, half a piece refused | validation |
+| Receive adds stock at the receiver; reject and cancel return it to the sender; reason required | pending/received/rejected/cancelled |
+| A decided transfer cannot be decided again | one decision |
+| Receive and cancel at the same moment (two threads): exactly one succeeds | row lock |
+| Receive/reject only by the receiving side, cancel only by the sending side; Salesmen allowed, Accountants not | permissions |
+| A round trip leaves the total stock unchanged | consistency |
+| Another branch cannot see the transfer (404) | branch isolation |
 
 ## What to test in every later stage
 | Kind | Example |
