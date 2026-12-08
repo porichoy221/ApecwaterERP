@@ -13,6 +13,7 @@
 /* Look for class names in our templates and Python form widgets. */
 @source "../templates";
 @source "../**/forms.py";
+@source "../**/views.py";
 
 @theme {
   --color-brand: #0b6e8a;
@@ -24,7 +25,7 @@
    without adding classes in Python. */
 @layer base {
   input[type=text], input[type=password], input[type=number], input[type=search],
-  input[type=email], select, textarea {
+  input[type=email], input[type=date], select, textarea {
     @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900
            focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30;
   }

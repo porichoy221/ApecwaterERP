@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). Everything else under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -75,6 +75,21 @@ Changed **only** by `inventory.services.change_stock()`.
 
 Partial unique constraint `one_opening_per_branch_product`: opening stock only once per branch and product. `save()` refuses updates; `delete()` and queryset `update()`/`delete()` refuse.
 
+## Purchasing models (IMPLEMENTED, Stage 3, app `purchasing`)
+All money fields are `Decimal(12,2)`. Every financial table here is append-only (model `save()`/`delete()` and queryset `update()`/`delete()` refuse) and every foreign key is `PROTECT`.
+
+| Model | Fields | Database rules |
+|---|---|---|
+| `Supplier` (shared, no branch) | name (unique), phone, address, is_active, created_at | deactivate instead of deleting |
+| `Purchase` | branch, supplier, bill_no, purchase_date, total, note, created_by, created_at | total > 0 |
+| `PurchaseItem` | purchase, product, quantity (Decimal), unit_cost, line_total | quantity > 0; unit_cost >= 0; unique (purchase, product) |
+| `PurchaseReversal` | purchase (one-to-one), reason, created_by, created_at | reason not empty; once per purchase |
+| `SupplierPayment` | branch (who paid), supplier, amount, method, paid_on, purchase (optional, "paid now"), note, created_by, created_at | amount > 0 |
+| `SupplierPaymentReversal` | payment (one-to-one), reason, created_by, created_at | reason not empty; once per payment |
+| `SupplierLedgerEntry` | supplier, branch (where it happened), entry_type, amount (signed), purchase or payment, created_by, created_at | amount != 0; purchase/payment_reversal > 0, payment/purchase_reversal < 0; points to exactly its purchase or payment |
+
+Supplier balance = sum of `SupplierLedgerEntry.amount` for the supplier over **all** branches (D-19). Positive = we owe.
+
 ## Business models
 
 ```mermaid
@@ -110,10 +125,10 @@ erDiagram
 | Model | Purpose | Key constraints |
 |---|---|---|
 | `Category`, `Product`, `Stock`, `StockMovement` | IMPLEMENTED, see above | |
-| `Supplier`, `Purchase`, `PurchaseItem`, `SupplierPayment` | Buying and supplier balances | |
+| `Supplier`, `Purchase`, `PurchaseItem`, `SupplierPayment`, `SupplierLedgerEntry` | IMPLEMENTED, see above | |
 | `StockTransfer`, `StockTransferItem` | from_branch, to_branch, status (pending/received/rejected), sent_by, confirmed_by | from_branch != to_branch |
 | `Customer` | Shared across branches: name, phone, address | phone unique (**PENDING:** can two customers share a phone?) |
-| `Sale`, `SaleItem` | Branch, salesman, customer, invoice number, discount, total; items store price and **unit cost at time of sale** | `invoice_no` unique |
+| `Sale`, `SaleItem` | Branch, salesman, customer, invoice number, discount, total; items store price, line discount, `is_free` (D-20) and **unit cost at time of sale** | `invoice_no` unique; line price >= product minimum price (D-18) |
 | `Payment` | Amount and method (cash, bKash, Nagad, Rocket, bank, card); several per sale | |
 | `PaymentAllocation` | Splits one payment across several invoices | sum <= payment amount |
 | `LedgerEntry` | Customer transaction ledger: customer, **branch**, type, signed amount, reference | append-only; balance = sum per (customer, branch) |

@@ -1,7 +1,8 @@
-# Apec Water ERP - Stages 1 and 2
+# Apec Water ERP - Stages 1 to 3
 
 Branches, users with roles, login and a dashboard (Stage 1); products, categories,
-per-branch stock, opening stock, adjustments and stock history (Stage 2).
+per-branch stock, opening stock, adjustments and stock history (Stage 2); suppliers,
+purchases and supplier payments with a company-wide supplier balance (Stage 3).
 
 ## Run it
 You need Python 3.12+ and PostgreSQL (16 or newer recommended).
@@ -24,6 +25,7 @@ You need Python 3.12+ and PostgreSQL (16 or newer recommended).
        python manage.py migrate
        python manage.py seed_demo            # demo branches + users (development only)
        python manage.py seed_demo_inventory  # demo products + opening stock (development only)
+       python manage.py seed_demo_purchasing # demo suppliers (development only)
        python manage.py runserver
 
 Open http://127.0.0.1:8000/ - demo users (owner, manager_hb, accountant_hb, salesman_hb,
@@ -56,6 +58,7 @@ classes in a template or in `tailwind/input.css`.
     branches/      Branch, visible_to(user) filter, branch list page
     dashboard/     home page after login (reads only)
     inventory/     categories, products, stock, stock movements; services.py changes stock
+    purchasing/    suppliers, purchases, supplier payments and ledger; services.py
     templates/     HTML pages (templates/<app>/<page>.html)
     tailwind/      Tailwind source file (input.css); the build writes static/css/app.css
     static/        built CSS (do not edit app.css by hand)
@@ -72,3 +75,5 @@ classes in a template or in `tailwind/input.css`.
 - Stock changes only through `inventory.services.change_stock()`: it locks the row, refuses to go
   below zero (the database refuses too) and records a movement that can never be edited or deleted.
 - Opening stock once per branch and product; every adjustment needs a reason.
+- A purchase raises stock and what we owe in one transaction. Supplier balance = sum of ledger lines
+  (company-wide). Purchases and payments are never edited; Owner/Manager reverse them with a reason.

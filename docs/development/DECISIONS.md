@@ -20,6 +20,9 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 | D-14 | Home page in its own `dashboard` app; branch scoping through queryset methods | IMPLEMENTED |
 | D-15 | Dependency rule: foundation *models* never import business modules; any app's *views* may use `accounts.permissions` | DECIDED |
 | D-16 | Manager may have several branches: main `branch` + `extra_branches` | IMPLEMENTED |
+| D-18 | Fixed minimum price per product | IMPLEMENTED (field); sale check PLANNED |
+| D-19 | Supplier balance is company-wide | IMPLEMENTED (Stage 3) |
+| D-20 | Free items are a sale line with a 100% line discount | DECIDED (Stage 5) |
 | D-17 | Decimal stock quantities (whole numbers enforced for countable units); one `change_stock()` service is the only way to change stock | IMPLEMENTED |
 
 ## D-01 Python + Django
@@ -75,3 +78,9 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 
 ## D-18 Fixed minimum price per product
 **Decision (owner, 2026-12-08):** every product has a fixed minimum price (`Product.min_price`, required). The database refuses a negative minimum or one above the selling price. **Why:** protects margins when salespeople negotiate. **Planned:** the sale service (Stage 5) refuses any line priced below the minimum. **Open:** whether an Owner or Manager may override it on a single sale (ask before Stage 5).
+
+## D-19 Company-wide supplier balance
+**Decision (owner, 2026-12-08):** one balance per supplier for the whole company; any branch may pay it. **How:** `SupplierLedgerEntry` lines (purchase +, payment -, reversals undo) summed per supplier; each line still has a `branch` saying where it happened, so stock and branch cash stay right. Viewing suppliers and purchases is company-wide for purchasing roles (Owner, Manager, Accountant); entering purchases and payments is limited to the user's own branches; reversing to the Owner and the Manager of that branch. **Alternative:** per-branch balances like customers (recommended, not chosen: the owner prefers one amount per supplier). **Concurrency:** payments lock the supplier row (`select_for_update`) so two payments cannot together exceed the balance.
+
+## D-20 Free items
+**Decision (owner, 2026-12-08), to build in Stage 5:** any salesman may give an item free; no reason; no separate report. **Design:** a normal sale line at the normal unit price with a line discount equal to the line amount (line total 0), marked `is_free`. Stock goes down through `change_stock()` like any sale. The receipt prints the price, the discount and "Free". The minimum-price rule (D-18) checks the price before discount, so a free line never breaks it; a discounted (not free) line must stay at or above the minimum. **Why not a 0 price:** the receipt must show the item's value, and reports can still show the value given away. **Open:** the general discount rules (question 3) still need answers before Stage 5.

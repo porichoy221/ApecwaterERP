@@ -33,6 +33,10 @@ class User(AbstractUser):
     # stock; these groups may CHANGE things. See docs/security/PERMISSIONS.md.
     CATALOGUE_EDIT_ROLES = (Role.OWNER, Role.MANAGER)   # categories, products, prices
     STOCK_CHANGE_ROLES = (Role.OWNER, Role.MANAGER)     # opening stock, adjustments
+    # Stage 3 (purchasing): suppliers, purchases and supplier payments.
+    PURCHASE_ROLES = (Role.OWNER, Role.MANAGER, Role.ACCOUNTANT)
+    # Corrections of saved financial records (CLAUDE.md rule 4).
+    REVERSAL_ROLES = (Role.OWNER, Role.MANAGER)
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SALESMAN)
     branch = models.ForeignKey(
@@ -99,6 +103,17 @@ class User(AbstractUser):
         """Used by the menu and pages: may enter opening stock and adjustments
         (only at branches they can see; the service checks that too)."""
         return self.role in self.STOCK_CHANGE_ROLES
+
+    @property
+    def can_purchase(self):
+        """Used by the menu and pages: may see suppliers and enter purchases
+        and supplier payments (at branches they can see)."""
+        return self.role in self.PURCHASE_ROLES
+
+    @property
+    def can_reverse(self):
+        """May reverse (cancel with a reason) a saved purchase or payment."""
+        return self.role in self.REVERSAL_ROLES
 
     @property
     def can_view_branch_list(self):

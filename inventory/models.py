@@ -165,6 +165,7 @@ class StockMovement(models.Model):
         ADJUSTMENT = 'adjustment', 'Adjustment'
         # Used by later stages (purchases, transfers, sales, returns):
         PURCHASE = 'purchase', 'Purchase'
+        PURCHASE_REVERSAL = 'purchase_reversal', 'Purchase reversal'
         TRANSFER_OUT = 'transfer_out', 'Transfer out'
         TRANSFER_IN = 'transfer_in', 'Transfer in'
         SALE = 'sale', 'Sale'

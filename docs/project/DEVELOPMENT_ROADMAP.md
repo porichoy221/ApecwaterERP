@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Stage 1 is IMPLEMENTED (2026-12-08). Stage 2 is IMPLEMENTED (2026-12-08), waiting for the owner's review. Stage 3 has not started.** **Launch date: PENDING CONFIRMATION** (not recorded). The plan below uses relative weeks from now, assuming one developer working steadily. Treat durations as estimates and re-plan after each stage.
+**Stage 1 is IMPLEMENTED (2026-12-08). Stage 2 is IMPLEMENTED (2026-12-08). Stage 3 is IMPLEMENTED (2026-12-08), waiting for the owner's review. Stage 4 has not started.** **Launch date: PENDING CONFIRMATION** (not recorded). The plan below uses relative weeks from now, assuming one developer working steadily. Treat durations as estimates and re-plan after each stage.
 
 ## Principle
 Ship a **stable MVP** first: the daily business loop (stock in, sell, collect money, see today's numbers) with the safety features that protect money. Everything else comes after launch.

@@ -15,6 +15,8 @@
       <a class="text-sky-100 hover:text-white" href="{% url 'dashboard' %}">Dashboard</a>
       <a class="text-sky-100 hover:text-white" href="{% url 'inventory_stock' %}">Stock</a>
       <a class="text-sky-100 hover:text-white" href="{% url 'inventory_products' %}">Products</a>
+      {% if user.can_purchase %}<a class="text-sky-100 hover:text-white" href="{% url 'purchasing_purchases' %}">Purchases</a>
+      <a class="text-sky-100 hover:text-white" href="{% url 'purchasing_suppliers' %}">Suppliers</a>{% endif %}
       {% if user.can_view_branch_list %}<a class="text-sky-100 hover:text-white" href="{% url 'branch_list' %}">Branches</a>{% endif %}
       <span class="text-sky-200">{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }}{% if user.branch %}, {{ user.branch }}{% endif %})</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="cursor-pointer hover:text-white hover:underline" type="submit">Log out</button></form>

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Purchase #{{ purchase.pk }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-3 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Purchase #{{ purchase.pk }}{% if purchase.is_reversed %} <span class="tag-muted">Reversed</span>{% endif %}</h1>
+    {% if can_reverse %}<a class="btn" href="{% url 'purchasing_purchase_reverse' purchase.pk %}">Reverse</a>{% endif %}
+  </div>
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+    <dt class="text-slate-500">Supplier</dt><dd><a href="{% url 'purchasing_supplier' purchase.supplier_id %}">{{ purchase.supplier }}</a></dd>
+    <dt class="text-slate-500">Branch</dt><dd>{{ purchase.branch }}</dd>
+    <dt class="text-slate-500">Date</dt><dd>{{ purchase.purchase_date|date:"d M Y" }}</dd>
+    <dt class="text-slate-500">Bill no.</dt><dd>{{ purchase.bill_no|default:"-" }}</dd>
+    <dt class="text-slate-500">Entered by</dt><dd>{{ purchase.created_by }}</dd>
+    <dt class="text-slate-500">Note</dt><dd>{{ purchase.note|default:"-" }}</dd>
+  </dl>
+  {% if purchase.is_reversed %}
+    <p class="mt-3 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-sm">Reversed by {{ purchase.reversal.created_by }} on {{ purchase.reversal.created_at|date:"d M Y H:i" }}: {{ purchase.reversal.reason }}</p>
+  {% endif %}
+</div>
+<div class="panel">
+  <table class="data-table">
+    <thead><tr><th>Product</th><th class="num">Quantity</th><th class="num">Unit cost</th><th class="num">Line total</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr><td><span class="font-mono">{{ i.product.code }}</span> {{ i.product.name }}</td>
+          <td class="num">{{ i.quantity|floatformat:"-2" }} {{ i.product.get_unit_display }}</td>
+          <td class="num">{{ i.unit_cost }}</td><td class="num">{{ i.line_total }}</td></tr>
+    {% endfor %}
+    <tr><td colspan="3" class="num font-semibold">Total (BDT)</td><td class="num font-semibold">{{ purchase.total }}</td></tr>
+    </tbody>
+  </table>
+  {% if payments %}
+    <h2 class="mt-5 mb-2 font-semibold">Paid with this purchase</h2>
+    <ul class="text-sm">{% for pay in payments %}<li>{{ pay.amount }} BDT by {{ pay.get_method_display }} on {{ pay.paid_on|date:"d M Y" }}{% if pay.is_reversed %} <span class="tag-muted">Reversed</span>{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
+{% endblock %}
