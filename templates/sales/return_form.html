@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Return from {{ sale.invoice_no }} - Apec Water{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="panel">
+  <h1 class="page-title">Return or exchange: invoice <span class="font-mono">{{ sale.invoice_no }}</span></h1>
+  <p class="mb-2 text-sm text-slate-600">{{ sale.branch }} &middot; {{ sale.created_at|date:"d M Y" }} &middot; {% if sale.customer %}{{ sale.customer.name }} ({{ sale.customer.phone }}){% else %}Walk-in customer{% endif %}</p>
+  <p class="mb-4 text-sm text-slate-600">Each item is worth what the customer paid for it (after discounts; a free item is worth 0). "Back to stock" items can be sold again; damaged items are recorded but not added to stock. <strong>Exchange:</strong> choose "Keep as credit", then make a new sale for the customer; the credit is used automatically.</p>
+  {% if needs_approval %}<p class="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Your return waits for an Owner or Manager to approve it. Stock and money change only then.</p>{% endif %}
+  {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
+  {{ lines.management_form }}
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Product</th><th class="num">Sold</th><th class="num">Can return</th><th class="num">Paid per line</th><th class="w-32">Return qty</th><th class="w-56">Condition</th></tr></thead>
+    <tbody>
+    {% for item, f in rows %}
+      <tr><td><span class="font-mono">{{ item.product.code }}</span> {{ item.product.name }}{% if item.is_free %} <span class="tag">Free</span>{% endif %}{{ f.non_field_errors }}</td>
+          <td class="num">{{ item.quantity|floatformat:"-2" }} {{ item.product.get_unit_display }}</td>
+          <td class="num">{{ item.returnable|floatformat:"-2" }}</td>
+          <td class="num">{{ item.line_total }}</td>
+          <td>{% if item.returnable > 0 %}{{ f.quantity }}{{ f.quantity.errors }}{% else %}<span class="text-slate-400">-</span>{% endif %}</td>
+          <td>{% if item.returnable > 0 %}{{ f.condition }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<div class="panel max-w-2xl">
+  <h2 class="mb-2 text-lg font-semibold">Money</h2>
+  <p class="mb-3 text-sm text-slate-600">The value first comes off any amount still due on this invoice. What is left is given back, or kept as credit: credit pays the customer's other dues at {{ sale.branch }} first, then stays as an advance there.</p>
+  <div class="space-y-4">
+    <div>{{ form.settlement }}{{ form.settlement.errors }}</div>
+    <div>{{ form.refund_method.label_tag }}{{ form.refund_method }}<p class="help">{{ form.refund_method.help_text }}</p>{{ form.refund_method.errors }}</div>
+    {% if not sale.customer %}<div>{{ form.customer_phone.label_tag }}{{ form.customer_phone }}<p class="help">{{ form.customer_phone.help_text }} <a href="{% url 'customers_create' %}">New customer</a></p>{{ form.customer_phone.errors }}</div>{% endif %}
+    <div>{{ form.note.label_tag }}{{ form.note }}<p class="help">{{ form.note.help_text }}</p></div>
+  </div>
+  <div class="mt-4 flex gap-2">
+    <button class="btn-primary" type="submit">Save return</button>
+    <a class="btn" href="{% url 'sales_detail' sale.pk %}">Cancel</a>
+  </div>
+</div>
+</form>
+{% endblock %}

@@ -66,10 +66,10 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Returns and exchanges
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| RE-01 | Customer returns; product exchanges | Confirmed | PLANNED |
-| RE-02 | Returned products automatically return to stock | Confirmed | PLANNED |
-| RE-03 | Dearer replacement: customer pays the difference | Confirmed | PLANNED |
-| RE-04 | Correct financial and inventory records | Confirmed | PLANNED |
+| RE-01 | Customer returns; product exchanges | Confirmed | IMPLEMENTED (Stage 7, tested), D-25 |
+| RE-02 | Returned products automatically return to stock (damaged items are recorded, not restocked; owner, 2026-12-08) | Confirmed | IMPLEMENTED (Stage 7, tested) |
+| RE-03 | Dearer replacement: customer pays the difference | Confirmed | IMPLEMENTED (exchange = return kept as credit + new sale, D-25) |
+| RE-04 | Correct financial and inventory records | Confirmed | IMPLEMENTED (Stage 7, tested) |
 
 ## Expenses and accounting
 | ID | Requirement | Req | Build |
@@ -126,8 +126,8 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 2. **Cost method for profit:** Resolved 2026-12-08: latest purchase price (D-21).
 3. **Discounts:** Resolved 2026-12-08: per item and per invoice, percent or fixed amount (D-22). No limit by role (owner, 2026-12-08).
 4. **Payment allocation:** automatic oldest-invoice-first is built (default); should the user be able to choose?
-5. **Exchange where the new item is cheaper:** refund cash, or credit as advance?
-6. **Returns:** always back to sellable stock, or is a "damaged" outcome needed? Which branch receives the stock?
+5. **Exchange where the new item is cheaper:** Resolved 2026-12-08: the salesman chooses each time, give the money back or keep it as credit; credit pays dues at that branch first (D-25).
+6. **Returns:** Resolved 2026-12-08: each item is "back to stock" or "damaged" (recorded, not sellable); only at the branch of the sale; a salesman's return needs Owner/Manager approval; no time limit; value = what the customer paid (D-25).
 7. **Employees:** full employee records and payroll, or only salary expense entries?
 8. **Cash closing:** is opening cash the previous day's counted cash? Who signs it off?
 9. ~~**Manager scope:** one branch or several?~~ **Answered 2026-12-08: several** (D-16).

@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Customer and sales models are IMPLEMENTED (Stage 5, migrations `customers/0001`, `sales/0001`). Everything else under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Customer and sales models are IMPLEMENTED (Stage 5, migrations `customers/0001`, `sales/0001`). Return models are IMPLEMENTED (Stage 7, migration `sales/0002_returns`). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -107,11 +107,13 @@ Money fields `Decimal(12,2)`; all foreign keys `PROTECT`; every `sales` table ex
 | `InvoiceCounter` | branch (one-to-one), last_number | locked with `select_for_update` per sale |
 | `Sale` | branch, invoice_no, customer (null = walk-in), salesman, subtotal, line_discount_total, invoice_discount, total, note, created_at | invoice_no unique; total >= 0; discounts >= 0; total = subtotal - line discounts - invoice discount |
 | `SaleItem` | sale, product, quantity, unit_price, line_discount, line_total, is_free, unit_cost | quantity > 0; money >= 0; free line total = 0; one line per product |
-| `CustomerPayment` | branch, customer (null only with a walk-in sale), sale (if taken with a sale), amount, method, note, received_by, created_at | amount > 0; customer or sale required |
+| `CustomerPayment` | branch, customer (null only with a walk-in sale), sale (if taken with a sale), amount, method (the six methods, or `return_credit`), note, received_by, sale_return (Stage 7), created_at | amount > 0; customer or sale required; method `return_credit` exactly when sale_return is set (and a customer) |
 | `PaymentAllocation` | IMPLEMENTED, see above | |
-| `CustomerLedgerEntry` | customer, branch, entry_type (sale/payment), amount, sale or payment, created_by, created_at | sale > 0 and links its sale; payment < 0 and links its payment |
+| `CustomerLedgerEntry` | customer, branch, entry_type (sale/payment/return), amount, sale or payment or sale_return, created_by, created_at | sale > 0 and links only its sale; payment < 0 and links only its payment; return < 0 and links only its return |
+| `SaleReturn` (Stage 7) | branch, sale, customer, status (pending/approved/rejected), settlement (refund/credit), refund_method, note, credit_total, applied_to_invoice, refunded, credited, requested_by, created_at, decided_by, decided_at, rejection_reason | money >= 0; decided fields match status; reject needs reason; approved: credit_total = applied + refunded + credited; credit needs a customer, refund needs a method. Not append-only: decided once, under a row lock |
+| `SaleReturnItem` (Stage 7) | sale_return, sale_item, quantity, condition (restock/damaged), credit | quantity > 0; credit >= 0; one line per invoice line |
 
-Balance for (customer, branch) = sum of `CustomerLedgerEntry.amount` (positive due, negative advance). Due of an invoice = total - its allocations. Advance = unallocated part of payments.
+Balance for (customer, branch) = sum of `CustomerLedgerEntry.amount` (positive due, negative advance). Due of an invoice = total - its allocations - the `applied_to_invoice` of its approved returns. Advance = unallocated part of payments (including return credits). Returned quantity of a line (approved + waiting) never exceeds the quantity sold (service check under a lock on the sale).
 
 ## Business models
 
@@ -155,7 +157,7 @@ erDiagram
 | `Payment` | IMPLEMENTED as `CustomerPayment`, see above | |
 | `PaymentAllocation` | IMPLEMENTED, see above | |
 | `LedgerEntry` | IMPLEMENTED as `CustomerLedgerEntry`, see above | |
-| `SaleReturn`, `SaleReturnItem` | Returns and exchanges, linked to the original sale | quantity <= quantity sold |
+| `SaleReturn`, `SaleReturnItem` | IMPLEMENTED (Stage 7), see above | |
 | `ExpenseCategory`, `Expense` | Branch or Head Office expenses with payment method | |
 | `CashClosing` | Daily expected vs counted cash per branch | unique (branch, date) |
 | `AuditLog` | Who did what, when, to which record, and why | append-only |

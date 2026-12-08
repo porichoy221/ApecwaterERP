@@ -102,6 +102,22 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Money split: part from an advance, part of today's payment kept for older dues or advance | PA-04, PA-05 |
 | Due-payment receipt (`PaymentReceiptTests`): invoices paid, advance kept, balance; both copies; other branch, unknown copy and payments taken with a sale get 404; account page links | SA-06, D-24 |
 
+## Stage 7 tests (all IMPLEMENTED, `sales/tests/test_returns.py`, `ReturnPageTests` in `test_views.py`)
+| Test | Protects |
+|---|---|
+| Paid sale kept as credit: stock back, advance, used by the next sale (exchange) | RE-01, RE-02, RE-03 |
+| Refund; unpaid invoice due lowered first; value above the due splits | D-25 |
+| Credit pays other dues at the branch before becoming an advance | D-25, PA-04 |
+| Invoice discount shared; a full return gives back exactly the total; free item worth 0 | D-25 |
+| Damaged items not restocked | D-25 |
+| Walk-in: refund; credit needs a customer | D-25 |
+| Cannot return more than sold (waiting returns counted, rejected ones not); item from this invoice; whole pieces | RE-04 |
+| Salesman return waits; only Owner/Manager of the branch decide; decided once; reject needs a reason | D-25, permissions |
+| Only at the selling branch; not by accountants | D-25 |
+| Database CHECKs: money adds up; return credit linked to its return | append-only, RE-04 |
+| Two returns of the last unit at once: only one succeeds (fails without the sale row lock) | concurrency |
+| Pages: approve flow, reject reason, errors shown, who can open, due shown on list/invoice/account | permissions, D-25 |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

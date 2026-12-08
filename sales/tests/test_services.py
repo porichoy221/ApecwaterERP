@@ -316,3 +316,29 @@ class ConcurrentSaleTests(TransactionTestCase):
         for t in threads:
             t.join()
         self.assertEqual(sorted(results), ['HB-000001', 'HB-000002'])
+
+
+class ItemNetValueTests(TestCase):
+    """Stage 7 groundwork: what each line was really paid for."""
+
+    def setUp(self):
+        make_shop(self)
+
+    def test_invoice_discount_is_shared_and_values_add_up_to_the_total(self):
+        sale = services.create_sale(
+            user=self.sales_hb, branch=self.hb, customer=self.customer,
+            lines=[Line(self.product, 1), Line(self.pipe, 3)],
+            invoice_discount=services.Discount(services.PERCENT, D('10')))
+        values = services.item_net_values(sale)
+        self.assertEqual(sum(values.values()), sale.total)
+        items = list(sale.items.order_by('pk'))
+        # 250 and 60 before the 10% invoice discount (31.00): 225.00 and 54.00.
+        self.assertEqual([values[i.pk] for i in items], [D('225.00'), D('54.00')])
+
+    def test_free_item_is_worth_nothing(self):
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                    lines=[Line(self.product, 1), Line(self.pipe, 2, is_free=True)])
+        values = services.item_net_values(sale)
+        free = sale.items.get(is_free=True)
+        self.assertEqual(values[free.pk], D('0.00'))
+        self.assertEqual(sum(values.values()), D('250.00'))

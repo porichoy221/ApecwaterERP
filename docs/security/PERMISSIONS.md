@@ -87,6 +87,15 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 
 - Same rule as the invoice page: anyone who can see the invoice can print it. An invoice or payment of another branch returns 404, and so does an unknown copy name.
 
+## Stage 7 as built (IMPLEMENTED, tested)
+| Page / action | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Returns list, return page, return receipt | all | own branches | own branch | own branch |
+| Enter a return (at the sale's branch) | any branch, approved at once | own branches, approved at once | 403 | own branch, **waits for approval** |
+| Approve or reject a waiting return (reason required to reject) | any branch | own branches | 403 | 403 |
+
+- Owner answer 2026-12-08: a salesman's return needs Owner/Manager approval. Services check role and branch again (`check_can_request_return`, `check_can_approve_return`).
+
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.
 - A manager with no branch sees an empty list, not an error: validate that branch is set.

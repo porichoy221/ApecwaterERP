@@ -1,6 +1,6 @@
 # Module Guide
 
-Status: `accounts`, `branches`, `dashboard`, `inventory`, `purchasing`, `transfers`, `customers` and `sales` are IMPLEMENTED; the rest are PLANNED.
+Status: `accounts`, `branches`, `dashboard`, `inventory`, `purchasing`, `transfers`, `customers` and `sales` (including returns, Stage 7) are IMPLEMENTED; the rest are PLANNED.
 
 A "module" is a Django app. Each owns its tables, pages and business rules.
 
@@ -13,8 +13,7 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 | `purchasing` | Supplier, Purchase, PurchaseItem, SupplierPayment, reversals, SupplierLedgerEntry, `PaymentMethod` choices; `services.create_purchase()`, `pay_supplier()`, `reverse_purchase()`, `reverse_supplier_payment()`, `supplier_balance()`; `seed_demo_purchasing` | inventory, branches, accounts |
 | `transfers` | StockTransfer, StockTransferItem; `services.send_transfer()`, `receive_transfer()`, `reject_transfer()`, `cancel_transfer()` | inventory, branches, accounts |
 | `customers` | Customer (shared, phone normalised), list/forms, `seed_demo_customers` | - |
-| `sales` | Sale, SaleItem, InvoiceCounter, CustomerPayment, PaymentAllocation, CustomerLedgerEntry; `services.create_sale()`, `receive_payment()`, `customer_balance()`, `latest_purchase_cost()`; customer account page; printable receipts, customer and office copy (`SaleReceiptView`, `templates/sales/receipt.html`) and due-payment receipts (`PaymentReceiptView`, `templates/sales/payment_receipt.html`), Stage 6, D-24. (Planned `payments` app merged in here, D-23.) | inventory, customers, purchasing (cost), branches, accounts, common |
-| `returns` | SaleReturn and exchanges | sales, inventory, payments |
+| `sales` | Sale, SaleItem, InvoiceCounter, CustomerPayment, PaymentAllocation, CustomerLedgerEntry; `services.create_sale()`, `receive_payment()`, `customer_balance()`, `latest_purchase_cost()`; customer account page; printable receipts, customer and office copy (`SaleReceiptView`, `templates/sales/receipt.html`) and due-payment receipts (`PaymentReceiptView`, `templates/sales/payment_receipt.html`), Stage 6, D-24. Returns and exchanges: SaleReturn, SaleReturnItem; `services.create_return()`, `approve_return()`, `reject_return()`, `item_net_values()`; return pages and receipt (Stage 7, D-25). (Planned `payments` and `returns` apps merged in here, D-23, D-25.) | inventory, customers, purchasing (cost), branches, accounts, common |
 | `expenses` | ExpenseCategory, Expense, CashClosing | branches |
 | `reports` | Read-only reports; no tables | all of the above |
 | `audit` | AuditLog | accounts |

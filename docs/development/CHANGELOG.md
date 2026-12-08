@@ -2,6 +2,33 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 7: returns and exchanges
+- **Owner answers (2026-12-08, D-25):**
+  - The value first lowers the invoice's due. The rest is given back, or kept as credit, which pays other dues at the branch first and then stays as an advance.
+  - Each item comes back "back to stock" or "damaged".
+  - Returns happen only at the selling branch.
+  - A salesman's return needs Owner/Manager approval.
+  - There is no time limit.
+  - Value = what the customer paid; a free item is worth 0.
+- **Models** (migration `sales/0002_returns`):
+  - New: `SaleReturn` (pending, approved or rejected; decided once) and `SaleReturnItem`.
+  - `CustomerPayment` gains `sale_return` and the method `return_credit`.
+  - `CustomerLedgerEntry` gains the type `return` and the link `sale_return`; its CHECK is replaced by `customer_ledger_sign_and_link_v2`.
+  - New CHECKs: return money adds up; a credit needs a customer; a refund needs a method; rejecting needs a reason; a return credit points to its return.
+  - Returns live in the `sales` app (D-25).
+- **`sales/services.py`:**
+  - New: `create_return()`, `approve_return()`, `reject_return()`, `item_net_values()`, `quantity_returned()`, `return_credit()`.
+  - `amount_due()` now subtracts returns.
+  - Stock comes back only through `change_stock()` (type "return"). The sale row is locked while quantities are checked.
+- **Pages:**
+  - Invoice: a "Return / exchange" button and a list of returns; due and paid include returns.
+  - Return form, with quantity and condition per line and the money choice.
+  - Returns list with a status filter, a menu link "Returns", and the return page with Approve or Reject.
+  - Return receipt (customer and office copy, printed on demand).
+  - Sale receipt and customer account show returns.
+- **Exchange** = a return kept as credit + a new sale (the credit is used automatically).
+- 27 new tests (232 in total) pass on PostgreSQL 16, including two returns of the last unit at the same moment.
+
 ## 2026-12-08 - Receipt for a due payment (owner request after Stage 6)
 - Money received on the customer account page (an old due or an advance) now has a printable receipt, customer copy and office copy (`PaymentReceiptView`, `templates/sales/payment_receipt.html`, `/sales/payments/<id>/receipt/<copy>/`). It opens from "Print receipt" and "Office copy" on the payment's ledger line and prints only when Print is clicked.
 - It shows the amount and method, the invoices it paid, the advance kept, and the branch balance as at printing. Its number is `<branch code>-P<payment id>`.

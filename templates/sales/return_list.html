@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Returns - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="page-title">Returns and exchanges</h1>
+  <p class="mb-3 text-sm text-slate-600">To take a return, open the invoice and click "Return / exchange".</p>
+  <div class="mb-4 flex flex-wrap gap-2 text-sm">
+    <a class="{% if not status %}tag{% else %}tag-muted{% endif %}" href="?">All</a>
+    {% for value, label in statuses %}<a class="{% if status == value %}tag{% else %}tag-muted{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}
+  </div>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Return</th><th>Date</th><th>Invoice</th><th>Customer</th><th>Branch</th><th class="num">Value</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in returns %}
+      <tr><td><a class="font-mono" href="{% url 'sales_return_detail' r.pk %}">{{ r.number }}</a></td>
+          <td class="whitespace-nowrap">{{ r.created_at|date:"d M Y H:i" }}</td>
+          <td class="font-mono">{{ r.sale.invoice_no }}</td>
+          <td>{{ r.customer|default:"Walk-in" }}</td><td>{{ r.branch }}</td>
+          <td class="num">{{ r.credit_total }}</td>
+          <td>{% if r.is_pending %}<span class="tag bg-amber-100 text-amber-800">{{ r.get_status_display }}</span>{% elif r.status == 'approved' %}<span class="tag">{{ r.get_status_display }}</span>{% else %}<span class="tag-muted">{{ r.get_status_display }}</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7">No returns.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}
