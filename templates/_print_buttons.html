@@ -1,0 +1,5 @@
+{% load ui %}{# Print buttons for a page. "Print all" appears when the list has more than one page. #}
+<span class="no-print inline-flex flex-wrap gap-2">
+  <button type="button" class="btn" data-action="print">{% icon "printer" %} Print{% if is_paginated %} this page{% endif %}</button>
+  {% if is_paginated %}<a class="btn" href="{% querystring print='1' page=None %}">{% icon "printer" %} Print all {{ page_obj.paginator.count }}</a>{% endif %}
+</span>

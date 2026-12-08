@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import DetailView, FormView, ListView
 
+from common.printing import PrintAllMixin
 from accounts.models import User
 from accounts.permissions import RoleRequiredMixin
 from branches.models import Branch
@@ -45,7 +46,7 @@ def with_paid(queryset):
     ).annotate(due=ExpressionWrapper(F('total') - F('paid') - F('returned'), output_field=MONEY_FIELD))
 
 
-class SaleListView(RoleRequiredMixin, ListView):
+class SaleListView(RoleRequiredMixin, PrintAllMixin, ListView):
     allowed_roles = ALL_ROLES
     template_name = 'sales/list.html'
     context_object_name = 'sales'
@@ -315,7 +316,7 @@ def return_summary(ret):
     return text[0].upper() + text[1:]
 
 
-class ReturnListView(RoleRequiredMixin, ListView):
+class ReturnListView(RoleRequiredMixin, PrintAllMixin, ListView):
     allowed_roles = ALL_ROLES
     template_name = 'sales/return_list.html'
     context_object_name = 'returns'

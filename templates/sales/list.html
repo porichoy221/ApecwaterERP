@@ -1,27 +1,29 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block title %}Sales - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <h1 class="page-title mb-0 mr-auto">Sales</h1>
-    {% if user.can_sell %}<a class="btn-primary" href="{% url 'sales_create' %}">New sale</a>{% endif %}
+    {% include '_print_buttons.html' %}
+    {% if user.can_sell %}<a class="btn-primary no-print" href="{% url 'sales_create' %}">New sale</a>{% endif %}
   </div>
-  <form method="get" class="mb-4 flex gap-2">
+  <form method="get" class="filters mb-4 flex gap-2">
     <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Invoice no., customer phone or name" class="max-w-sm">
     <button class="btn" type="submit">Search</button>
   </form>
   <div class="overflow-x-auto">
   <table class="data-table">
-    <thead><tr><th>Invoice</th><th>Date</th><th>Branch</th><th>Customer</th><th>Salesman</th><th class="num">Total</th><th class="num">Due</th></tr></thead>
+    <thead><tr><th>Invoice</th><th>Date</th><th>Branch</th><th>Customer</th><th>Salesman</th><th>Status</th><th class="num">Total</th><th class="num">Due</th></tr></thead>
     <tbody>
     {% for s in sales %}
       <tr><td><a class="font-mono" href="{% url 'sales_detail' s.pk %}">{{ s.invoice_no }}</a></td>
           <td class="whitespace-nowrap">{{ s.created_at|date:"d M Y H:i" }}</td><td>{{ s.branch }}</td>
           <td>{% if s.customer %}{{ s.customer.name }}{% else %}<span class="text-slate-500">Walk-in</span>{% endif %}</td>
-          <td>{{ s.salesman }}</td><td class="num">{{ s.total }}</td>
+          <td>{{ s.salesman }}</td><td>{% chip s|pay_status %}</td><td class="num">{{ s.total }}</td>
           <td class="num">{% if s.due > 0 %}<span class="font-semibold text-red-700">{{ s.due }}</span>{% else %}-{% endif %}</td></tr>
     {% empty %}
-      <tr><td colspan="7">No sales yet.</td></tr>
+      <tr><td colspan="8">No sales yet.</td></tr>
     {% endfor %}
     </tbody>
   </table>

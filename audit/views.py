@@ -3,13 +3,14 @@ entries of their branches. Read-only."""
 
 from django.views.generic import ListView
 
+from common.printing import PrintAllMixin
 from accounts.models import User
 from accounts.permissions import RoleRequiredMixin
 from branches.models import Branch
 from .models import AuditLog
 
 
-class AuditLogView(RoleRequiredMixin, ListView):
+class AuditLogView(RoleRequiredMixin, PrintAllMixin, ListView):
     allowed_roles = (User.Role.OWNER, User.Role.MANAGER)
     template_name = 'audit/list.html'
     context_object_name = 'entries'

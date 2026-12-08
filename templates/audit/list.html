@@ -2,9 +2,12 @@
 {% block title %}Audit log - Apec Water{% endblock %}
 {% block content %}
 <div class="panel">
-  <h1 class="page-title">Audit log</h1>
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Audit log</h1>
+    {% include '_print_buttons.html' %}
+  </div>
   <p class="mb-3 text-sm text-slate-600">Who did what, when and why. Entries can never be changed or deleted.</p>
-  <form method="get" class="mb-4 grid gap-3 sm:grid-cols-6 sm:items-end">
+  <form method="get" class="filters mb-4 grid gap-3 sm:grid-cols-6 sm:items-end">
     <div><label>From</label><input type="date" name="start" value="{{ q.start }}"></div>
     <div><label>To</label><input type="date" name="end" value="{{ q.end }}"></div>
     <div><label>Area</label><select name="action"><option value="">All</option>{% for a in actions %}<option value="{{ a }}" {% if q.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>

@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static ui %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,38 +6,99 @@
   <title>{% block title %}Apec Water{% endblock %}</title>
   {# Built by Tailwind from tailwind/input.css; see README.md "Styling". #}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {# Restore the collapsed menu before the page draws, so it does not jump. #}
+  <script>try{if(localStorage.getItem('apec-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}</script>
+  <script src="{% static 'js/shell.js' %}" defer></script>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900">
-  {% if user.is_authenticated %}
-  <nav class="bg-brand-dark text-sm text-sky-100">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-      <span class="mr-auto text-base font-bold text-white">Apec Water</span>
-      <a class="text-sky-100 hover:text-white" href="{% url 'dashboard' %}">Dashboard</a>
-      <a class="text-sky-100 hover:text-white" href="{% url 'sales_list' %}">Sales</a>
-      <a class="text-sky-100 hover:text-white" href="{% url 'sales_returns' %}">Returns</a>
-      <a class="text-sky-100 hover:text-white" href="{% url 'customers_list' %}">Customers</a>
-      <a class="text-sky-100 hover:text-white" href="{% url 'inventory_stock' %}">Stock</a>
-      <a class="text-sky-100 hover:text-white" href="{% url 'inventory_products' %}">Products</a>
-      <a class="text-sky-100 hover:text-white" href="{% url 'transfers_list' %}">Transfers</a>
-      {% if user.can_purchase %}<a class="text-sky-100 hover:text-white" href="{% url 'purchasing_purchases' %}">Purchases</a>
-      <a class="text-sky-100 hover:text-white" href="{% url 'purchasing_suppliers' %}">Suppliers</a>{% endif %}
-      <a class="text-sky-100 hover:text-white" href="{% url 'reports_sales' %}">Reports</a>
-      {% if user.can_handle_expenses %}<a class="text-sky-100 hover:text-white" href="{% url 'expenses_list' %}">Expenses</a>{% endif %}
-      {% if user.can_close_cash %}<a class="text-sky-100 hover:text-white" href="{% url 'closing_list' %}">Cash closing</a>{% endif %}
-      {% if user.can_reverse %}<a class="text-sky-100 hover:text-white" href="{% url 'audit_log' %}">Audit</a>{% endif %}
-      {% if user.can_view_branch_list %}<a class="text-sky-100 hover:text-white" href="{% url 'branch_list' %}">Branches</a>{% endif %}
-      <span class="text-sky-200">{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }}{% if user.branch %}, {{ user.branch }}{% endif %})</span>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="cursor-pointer hover:text-white hover:underline" type="submit">Log out</button></form>
+<body>
+{% if user.is_authenticated %}
+  <header class="app-header">
+    <div class="topbar">
+      <button type="button" class="icon-btn md:hidden" data-action="drawer" aria-label="Open menu">{% icon "menu" %}</button>
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark">{% icon "droplet" %}</span>
+        <span class="hidden leading-tight sm:block"><span class="block text-sm font-semibold">Apec Water</span><span class="block text-xs text-ink-600">Business management</span></span>
+      </a>
+      <form class="search" method="get" action="{% url 'search' %}" role="search">
+        <label class="search-field mb-0">
+          <span class="sr-only">Search</span>{% icon "search" %}
+          <input type="search" name="q" value="{{ search_query|default:'' }}" placeholder="Search invoice no., customer, phone, product" data-search-input autocomplete="off">
+        </label>
+        <kbd>Ctrl K</kbd>
+      </form>
+      <div class="ml-auto flex items-center gap-1 md:gap-2">
+        <button type="button" class="icon-btn md:hidden" data-action="search" aria-label="Search">{% icon "search" %}</button>
+        <span class="branch-btn" title="{% if user.branch %}Your branch{% else %}You can see every branch{% endif %}">
+          {% if user.branch %}{% icon "store" %}{% else %}{% icon "layers" %}{% endif %}
+          <span class="hidden min-w-0 leading-tight sm:block"><span class="block text-xs">{% if user.branch %}Your branch{% else %}Viewing{% endif %}</span>
+            <span class="block truncate text-sm font-semibold">{% if user.branch %}{{ user.branch.name }}{% else %}All branches{% endif %}</span></span>
+        </span>
+        <details class="relative" data-menu>
+          <summary class="flex min-h-10 items-center gap-2 rounded-lg px-2 hover:bg-canvas">
+            <span class="avatar">{{ user.get_full_name|default:user.username|first|upper }}</span>
+            <span class="hidden text-left leading-tight lg:block"><span class="block text-sm font-semibold">{{ user.get_full_name|default:user.username }}</span><span class="block text-xs text-ink-600">{{ user.get_role_display }}</span></span>
+            <span class="hidden text-ink-600 lg:block">{% icon "chevron-down" %}</span>
+          </summary>
+          <div class="menu">
+            <p class="px-3 pt-2 pb-1 text-xs text-ink-600">{{ user.get_role_display }}{% if user.branch %} at {{ user.branch }}{% endif %}</p>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="menu-item" type="submit">{% icon "log-out" %} Log out</button></form>
+          </div>
+        </details>
+      </div>
     </div>
-  </nav>
-  {% endif %}
-  <main class="mx-auto max-w-6xl px-4 py-6">
-    {% if messages %}
+  </header>
+
+  <div class="app-body">
+    <div class="drawer-overlay" data-action="drawer-close"></div>
+    <aside class="sidebar" aria-label="Main menu">
+      <div class="flex h-14 items-center justify-between border-b border-line px-3 md:hidden">
+        <span class="font-semibold">Menu</span>
+        <button type="button" class="icon-btn" data-action="drawer-close" aria-label="Close menu">{% icon "x" %}</button>
+      </div>
+      <nav class="flex-1 space-y-1 overflow-y-auto p-2">
+        <a class="nav-link" aria-current="{% nav_current '/' %}" href="{% url 'dashboard' %}" title="Dashboard">{% icon "layout-dashboard" %}<span class="rail-hide">Dashboard</span></a>
+        <a class="nav-link" aria-current="{% nav_current '/sales/' exclude='/sales/returns/,/sales/customers/' %}" href="{% url 'sales_list' %}" title="Sales and invoices">{% icon "receipt-text" %}<span class="rail-hide">Sales &amp; Invoices</span></a>
+        <div class="nav-children">
+          <a class="nav-link" aria-current="{% nav_current '/sales/returns/' %}" href="{% url 'sales_returns' %}" title="Returns and exchanges">{% icon "undo-2" %}<span class="rail-hide">Returns &amp; Exchanges</span></a>
+        </div>
+        {% if user.can_purchase %}<a class="nav-link" aria-current="{% nav_current '/purchases/' %}" href="{% url 'purchasing_purchases' %}" title="Purchases">{% icon "shopping-cart" %}<span class="rail-hide">Purchases &amp; Suppliers</span></a>{% endif %}
+        <a class="nav-link" aria-current="{% nav_current '/inventory/' %}" href="{% url 'inventory_stock' %}" title="Inventory and stock">{% icon "package" %}<span class="rail-hide">Inventory &amp; Stock</span></a>
+        <div class="nav-children">
+          <a class="nav-link" aria-current="{% nav_current '/transfers/' %}" href="{% url 'transfers_list' %}" title="Transfers">{% icon "truck" %}<span class="rail-hide">Transfers</span></a>
+        </div>
+        <a class="nav-link" aria-current="{% nav_current '/customers/' '/sales/customers/' %}" href="{% url 'customers_list' %}" title="Customers">{% icon "users" %}<span class="rail-hide">Customers</span></a>
+        {% if user.can_handle_expenses %}<a class="nav-link" aria-current="{% nav_current '/expenses/' exclude='/expenses/closing' %}" href="{% url 'expenses_list' %}" title="Expenses and employees">{% icon "landmark" %}<span class="rail-hide">Expenses &amp; Employees</span></a>{% endif %}
+        {% if user.can_close_cash %}<a class="nav-link" aria-current="{% nav_current '/expenses/closing' %}" href="{% url 'closing_list' %}" title="Cash closing">{% icon "wallet" %}<span class="rail-hide">Cash closing</span></a>{% endif %}
+        <a class="nav-link" aria-current="{% nav_current '/reports/' %}" href="{% url 'reports_sales' %}" title="Reports">{% icon "chart-column" %}<span class="rail-hide">Reports</span></a>
+        {% if user.can_reverse %}<a class="nav-link" aria-current="{% nav_current '/audit/' %}" href="{% url 'audit_log' %}" title="Audit log">{% icon "clipboard-list" %}<span class="rail-hide">Audit log</span></a>{% endif %}
+        {% if user.can_view_branch_list %}<a class="nav-link" aria-current="{% nav_current '/branches/' %}" href="{% url 'branch_list' %}" title="Branches">{% icon "building-2" %}<span class="rail-hide">Branch Management</span></a>{% endif %}
+      </nav>
+      <div class="hidden border-t border-line p-2 xl:block">
+        <button type="button" class="nav-link" data-action="collapse" title="Collapse menu">{% icon "panel-left" %}<span class="rail-hide">Collapse menu</span></button>
+      </div>
+    </aside>
+
+{% endif %}
+    <main class="{% if user.is_authenticated %}app-main{% else %}mx-auto max-w-md px-4 py-10{% endif %}" id="main">
+      {% if not user.is_authenticated %}
+      <div class="mb-6 flex items-center justify-center gap-2.5">
+        <span class="brand-mark">{% icon "droplet" %}</span>
+        <span class="leading-tight"><span class="block font-semibold">Apec Water</span><span class="block text-xs text-ink-600">Business management</span></span>
+      </div>
+      {% endif %}
       {% for message in messages %}
-        <div class="mb-4 rounded-md border px-4 py-3 text-sm {% if message.tags == 'error' %}border-red-200 bg-red-50 text-red-800{% else %}border-emerald-200 bg-emerald-50 text-emerald-800{% endif %}">{{ message }}</div>
+        <div class="toast" data-tone="{{ message.tags|default:'info' }}" role="status">
+          {% if message.tags == 'error' %}{% icon "circle-alert" %}{% else %}{% icon "circle-check" %}{% endif %}
+          <span class="flex-1">{{ message }}</span>
+          <button type="button" class="text-ink-500 hover:text-ink-900" data-action="dismiss" aria-label="Dismiss">{% icon "x" %}</button>
+        </div>
       {% endfor %}
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
+      {% if user.is_authenticated %}{# Shown only on paper: who printed it and when. #}
+      <p class="print-only mb-2 text-xs">Apec Water Technology. Printed {% now "d M Y H:i" %} by {{ user.get_full_name|default:user.username }}.</p>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+{% if user.is_authenticated %}
+  </div>
+{% endif %}
 </body>
 </html>

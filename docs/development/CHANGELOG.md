@@ -2,6 +2,15 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - New look, dashboard, search and Print buttons (owner request, D-30)
+- **New layout from the owner's UI reference:** sidebar with icons (collapsible, phone drawer), top bar with search, branch label and user menu. Also: Inter font, cards, status chips with icons, and tables with a hover row. Files: `templates/base.html`, `tailwind/input.css`, `static/js/shell.js`, `static/icons/`, `static/fonts/`.
+- **Dashboard:** KPI cards for today's sales, money received, customer dues and transfers to receive, plus recent sales with Paid/Partial/Due chips.
+- **Search** in the top bar (`/search/`, Ctrl K): invoices, customers and products.
+- **Print** on reports, sales (including "Print all"), returns, expenses, customer invoices and the audit log. The menu and buttons are left off paper.
+- The sales list and customer page show a Paid/Partial/Due status.
+- No new packages and no database changes.
+- 13 new tests (286 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - Stage 11: server files, daily backups and restore drill
 - **New folder `deploy/`** (D-29). Nothing new is added to the database.
   - `apec-erp.service`: runs the app with Gunicorn under systemd.

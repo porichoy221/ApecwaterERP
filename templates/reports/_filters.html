@@ -1,8 +1,9 @@
-<div class="mb-4 flex flex-wrap gap-2 text-sm">
+<div class="no-print mb-4 flex flex-wrap gap-2 text-sm">
   <a class="{% if request.resolver_match.url_name == 'reports_sales' %}tag{% else %}tag-muted{% endif %}" href="{% url 'reports_sales' %}">Sales</a>
   {% if user.role != 'salesman' %}<a class="{% if request.resolver_match.url_name == 'reports_profit' %}tag{% else %}tag-muted{% endif %}" href="{% url 'reports_profit' %}">Profit</a>{% endif %}
 </div>
-<form method="get" class="mb-4 grid gap-3 sm:grid-cols-5 sm:items-end">
+{% if form.is_valid %}<p class="print-only mb-3 text-sm">{% if not own_only %}Branch: {% for value, label in form.fields.branch.choices %}{% if value|stringformat:"s" == form.data.branch|stringformat:"s" %}{{ label }}{% endif %}{% endfor %}. {% endif %}From {{ form.cleaned_data.start|date:"d M Y" }} to {{ form.cleaned_data.end|date:"d M Y" }}.</p>{% endif %}
+<form method="get" class="filters mb-4 grid gap-3 sm:grid-cols-5 sm:items-end">
   {% if not own_only %}<div>{{ form.branch.label_tag }}{{ form.branch }}</div>{% endif %}
   <div>{{ form.start.label_tag }}{{ form.start }}</div>
   <div>{{ form.end.label_tag }}{{ form.end }}</div>

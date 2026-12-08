@@ -158,6 +158,14 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | `restore_db.sh` refuses an existing database (checked by hand) | no overwrite |
 | With `DEBUG` off: Nginx + Gunicorn serve the login page and the CSS; `check --deploy` shows only W005/W021 (checked by hand) | deployment |
 
+## New look, search and printing tests (IMPLEMENTED, `dashboard/tests.py`)
+| Test | Protects |
+|---|---|
+| Dashboard numbers for owner (all), manager (own branch), salesman (own sales); transfers waiting for my branch | D-30, branch isolation |
+| Search: exact invoice number opens it; finds customers, products, invoices; another branch's invoice stays hidden | D-30, rule 3 |
+| "Print all" lists every row; Print button on reports, expenses, audit, customer page, returns | owner request |
+| Chip tones, money format, icon names cannot point outside `static/icons/` | UI helpers |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|
