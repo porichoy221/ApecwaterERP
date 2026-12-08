@@ -55,3 +55,36 @@ class AccessTests(TestCase):
     def test_login_works(self):
         r = self.client.post(reverse('login'), {'username': 'owner', 'password': 'x'})
         self.assertRedirects(r, reverse('dashboard'))
+
+
+class ManagerSeveralBranchesTests(TestCase):
+    """A Manager can look after extra branches (DECISIONS.md D-16)."""
+
+    def setUp(self):
+        self.hb = Branch.objects.create(name='Head', code='HB', is_head=True)
+        self.sb1 = Branch.objects.create(name='Sub 1', code='SB1')
+        self.sb2 = Branch.objects.create(name='Sub 2', code='SB2')
+
+    def codes_seen_by(self, user):
+        return sorted(b.code for b in Branch.objects.visible_to(user))
+
+    def test_manager_sees_main_and_extra_branches(self):
+        mgr = User.objects.create_user('m', password='x', role=User.Role.MANAGER, branch=self.sb1)
+        mgr.extra_branches.add(self.sb2)
+        self.assertEqual(self.codes_seen_by(mgr), ['SB1', 'SB2'])
+
+    def test_manager_without_extra_branches_sees_only_main(self):
+        mgr = User.objects.create_user('m', password='x', role=User.Role.MANAGER, branch=self.sb1)
+        self.assertEqual(self.codes_seen_by(mgr), ['SB1'])
+
+    def test_extra_branches_are_ignored_for_other_roles(self):
+        sales = User.objects.create_user('s', password='x', role=User.Role.SALESMAN, branch=self.sb1)
+        sales.extra_branches.add(self.sb2)  # wrong data: must not widen access
+        self.assertEqual(self.codes_seen_by(sales), ['SB1'])
+
+    def test_branch_list_page_shows_manager_all_their_branches(self):
+        mgr = User.objects.create_user('m', password='x', role=User.Role.MANAGER, branch=self.sb1)
+        mgr.extra_branches.add(self.hb)
+        self.client.force_login(mgr)
+        r = self.client.get(reverse('branch_list'))
+        self.assertEqual(sorted(b.code for b in r.context['branches']), ['HB', 'SB1'])

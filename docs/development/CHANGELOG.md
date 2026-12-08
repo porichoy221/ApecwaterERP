@@ -2,6 +2,13 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Managers can have several branches (owner decision C-1)
+- `User.extra_branches` (new, migration `accounts/0003`): other branches a Manager looks after. `User.branch` stays as the required main branch.
+- `User.visible_branch_ids()` (new) and `Branch.objects.visible_to(user)` now include a Manager's extra branches. Extra branches are ignored for other roles.
+- Admin: "Extra branches" picker on the user page; saving extra branches for a non-Manager is refused.
+- 6 new tests; 27 tests pass on PostgreSQL 16.
+- Docs: D-16, REQUIREMENTS C-1/BR-05/question 9, DATABASE_DESIGN, PERMISSIONS, ROADMAP.
+
 ## 2026-12-08 - Stage 1 preparation, step 5: automated testing (CI)
 - `.github/workflows/tests.yml` (new): GitHub Actions runs `check`, a missing-migrations check and all tests on PostgreSQL 16 for every push and pull request.
 - `.gitignore` hardened: secrets (`.env*` except `.env.example`, keys, certificates, credential files), databases, backups, SQL dumps, CSV/Excel exports, uploads, logs. History scanned before the first push: no `.env` or real secret was ever committed (only the old dev fallback key and the documented demo password).

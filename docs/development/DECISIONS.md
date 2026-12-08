@@ -19,6 +19,7 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 | D-13 | Receiver confirms transfers; goods "in transit" meanwhile | DECIDED |
 | D-14 | Home page in its own `dashboard` app; branch scoping through queryset methods | IMPLEMENTED |
 | D-15 | Dependency rule: foundation *models* never import business modules; any app's *views* may use `accounts.permissions` | DECIDED |
+| D-16 | Manager may have several branches: main `branch` + `extra_branches` | IMPLEMENTED |
 
 ## D-01 Python + Django
 **Why:** built-in login, admin, ORM, migrations and security defaults suit a data-heavy business app; one language for everything; large community. **Alternatives:** Laravel, Node.js. Chosen by the project owner.
@@ -64,3 +65,7 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 
 ## D-15 Dependency rule, stated precisely
 **Why:** every app's pages must check roles, and the role check lives in `accounts.permissions`; forbidding `branches` from importing `accounts` entirely would force duplicating it. The rule that prevents tangles is about models: `branches/models.py` never imports `accounts`, and foundation models never import business modules. Views may use `accounts.permissions` and `accounts.models.User` role constants.
+
+## D-16 Several branches per Manager
+**Decision (owner, 2026-12-08):** a Manager can look after several branches. **How:** every non-owner keeps one *main* `branch` (still required by the database constraint, and used for things like "which branch is this salesman selling at"); Managers additionally get `extra_branches`. All filtering goes through `User.visible_branch_ids()` and `Branch.objects.visible_to(user)`, so later modules get multi-branch Managers for free. **Alternative:** replace `branch` with a many-to-many for everyone (rejected: the database could no longer guarantee that every non-owner has a branch, and salesmen need exactly one). **Safety:** extra branches are ignored for roles other than Manager, and the admin form refuses them.
+

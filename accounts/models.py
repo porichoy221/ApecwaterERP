@@ -34,7 +34,13 @@ class User(AbstractUser):
     branch = models.ForeignKey(
         'branches.Branch', null=True, blank=True,
         on_delete=models.PROTECT, related_name='users',
-        help_text="Leave empty only for the Owner (who can see every branch).",
+        help_text="Main branch. Leave empty only for the Owner (who can see every branch).",
+    )
+    # Managers can be given more branches (decision D-16). Other roles work
+    # at their main branch only, so this list is ignored for them.
+    extra_branches = models.ManyToManyField(
+        'branches.Branch', blank=True, related_name='extra_managers',
+        help_text="Managers only: other branches this manager also looks after.",
     )
 
     objects = AppUserManager()
@@ -63,6 +69,17 @@ class User(AbstractUser):
     @property
     def can_see_all_branches(self):
         return self.is_owner
+
+    def visible_branch_ids(self):
+        """IDs of the branches this user may see (not used for the Owner).
+
+        Everyone sees their main branch. A Manager also sees `extra_branches`.
+        Every branch filter in the system goes through this one method.
+        """
+        ids = {self.branch_id} if self.branch_id else set()
+        if self.role == self.Role.MANAGER:
+            ids.update(self.extra_branches.values_list('pk', flat=True))
+        return ids
 
     @property
     def can_view_branch_list(self):

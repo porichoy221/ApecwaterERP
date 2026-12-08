@@ -3,14 +3,15 @@ from django.db import models
 
 class BranchQuerySet(models.QuerySet):
     def visible_to(self, user):
-        """Branches this user may see: all for the Owner, otherwise only their own.
+        """Branches this user may see: all for the Owner; otherwise their main
+        branch, plus extra branches for a Manager (`User.visible_branch_ids`).
 
         Use this everywhere branches are listed, instead of writing the filter
         again in each view (forgetting it once would leak another branch's data).
         """
         if user.can_see_all_branches:
             return self
-        return self.filter(pk=user.branch_id)
+        return self.filter(pk__in=user.visible_branch_ids())
 
 
 class Branch(models.Model):

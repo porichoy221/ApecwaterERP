@@ -40,7 +40,7 @@ Never defer: backups with a tested restore, audit log, negative-stock check.
 1. Set the custom user model before the first migration.
 2. Default `createsuperuser` gives the default role and skips validation; plan a safe way to create the Owner.
 3. Read the database and secrets from the environment from day one; production must refuse to start without them.
-4. Decide Manager multi-branch (C-1) before more data depends on `User.branch` (currently one branch per user; still PENDING CONFIRMATION).
+4. Manager multi-branch (C-1): decided 2026-12-08, a Manager can have several branches (`User.extra_branches`, D-16).
 5. Configure static files for production early.
 
 ## Every stage must include

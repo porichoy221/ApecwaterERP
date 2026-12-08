@@ -80,3 +80,29 @@ class SeedDemoSafetyTests(TestCase):
     def test_seed_demo_works_in_development(self):
         call_command('seed_demo', stdout=StringIO())
         self.assertEqual(User.objects.get(username='owner').role, User.Role.OWNER)
+
+
+class AdminExtraBranchesFormTests(TestCase):
+    def setUp(self):
+        self.hb = Branch.objects.create(name='Head', code='HB', is_head=True)
+        self.sb1 = Branch.objects.create(name='Sub 1', code='SB1')
+
+    def form_for(self, role):
+        from .admin import AppUserChangeForm
+        user = User.objects.create_user('u', password='x', role=role, branch=self.hb)
+        data = {
+            'username': 'u', 'role': role, 'branch': self.hb.pk,
+            'extra_branches': [self.sb1.pk], 'date_joined': '2026-12-08 10:00:00',
+            'is_active': True,
+        }
+        return AppUserChangeForm(data=data, instance=user)
+
+    def test_admin_allows_extra_branches_for_manager(self):
+        form = self.form_for(User.Role.MANAGER)
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_admin_rejects_extra_branches_for_salesman(self):
+        form = self.form_for(User.Role.SALESMAN)
+        self.assertFalse(form.is_valid())
+        self.assertIn('Only a Manager can have extra branches', str(form.errors))
+

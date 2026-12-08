@@ -10,13 +10,13 @@ Django admin (`/admin/`) is separate: `is_staff` / `is_superuser` control it, `r
 
 ## Confirmed rules (CONFIRMED REQUIREMENT)
 - Owner: all branches, consolidated and per branch.
-- Manager: assigned branch; verifies stock and balances; approval responsibility.
+- Manager: assigned branch(es) (main branch + extra branches); verifies stock and balances; approval responsibility.
 - Accountant: prepares and enters financial data.
 - Salesman: cannot edit or cancel saved sales.
 - Sensitive operations only for authorised users.
 
 ## Proposed permission matrix (**PENDING CONFIRMATION** by the client)
-Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "own" = own branch only.
+Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "own" = own branch only; for a Manager, "own" means their main branch plus their extra branches (D-16).
 
 | Function | Owner | Manager | Accountant | Salesman |
 |---|---|---|---|---|

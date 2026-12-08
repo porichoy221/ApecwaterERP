@@ -20,13 +20,15 @@ Constraint: a **partial unique constraint** on `is_head` where `is_head = True` 
 | Field | Type | Notes |
 |---|---|---|
 | `role` | CharField, choices | owner, manager, accountant, salesman |
-| `branch` | ForeignKey to Branch | nullable (Owner only); `on_delete=PROTECT` |
+| `branch` | ForeignKey to Branch | main branch; nullable (Owner only); `on_delete=PROTECT` |
+| `extra_branches` | ManyToMany to Branch | Managers only: other branches they look after; ignored for other roles |
 
-Rules: non-owner must have a branch (model `clean()` for forms **and** database CHECK constraint `non_owner_must_have_branch`, IMPLEMENTED). `createsuperuser` always creates an Owner (custom manager `AppUserManager`, IMPLEMENTED). **PENDING:** one branch per user, or several for managers (C-1).
+Rules: non-owner must have a branch (model `clean()` for forms **and** database CHECK constraint `non_owner_must_have_branch`, IMPLEMENTED). `createsuperuser` always creates an Owner (custom manager `AppUserManager`, IMPLEMENTED). A Manager sees their main branch plus `extra_branches`; everyone else sees only their main branch (`User.visible_branch_ids()`, IMPLEMENTED, D-16).
 
 ```mermaid
 erDiagram
-    BRANCH ||--o{ USER : "has (nullable for Owner)"
+    BRANCH ||--o{ USER : "main branch (nullable for Owner)"
+    BRANCH }o--o{ USER : "extra branches (Managers)"
 ```
 
 ## Business models

@@ -17,7 +17,7 @@ A web-based, multi-branch ERP for APEC Water Technology (water purification busi
 - Status labels: IMPLEMENTED (exists and verified), PLANNED, CONFIRMED REQUIREMENT, PENDING CONFIRMATION, DECIDED.
 - **Never mark something IMPLEMENTED unless you have run it.** Never say tests passed unless you actually ran them and saw the result.
 - Do not invent fields, endpoints or features. If the docs and the code disagree, say so and ask which is right.
-- Items marked PENDING CONFIRMATION (VAT, cost method, discounts, payment allocation order, exchange refunds, manager multi-branch, launch date, ...) are **not yours to decide**: ask the owner, or build the simplest option and flag it clearly.
+- Items marked PENDING CONFIRMATION (VAT, cost method, discounts, payment allocation order, exchange refunds, launch date, ...) are **not yours to decide**: ask the owner, or build the simplest option and flag it clearly.
 
 ## How to work (the owner is learning while building)
 - Build **one stage at a time** from `DEVELOPMENT_ROADMAP.md`, then **stop and show the result** before the next stage.

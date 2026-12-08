@@ -10,7 +10,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | BR-02 | More branches can be added without code changes | Confirmed | IMPLEMENTED (admin; tested) |
 | BR-03 | Each branch has separate inventory | Confirmed | PLANNED |
 | BR-04 | Owner sees all branches | Confirmed | IMPLEMENTED (branch list; tested) |
-| BR-05 | Managers access their assigned branch(es) | Confirmed | PLANNED |
+| BR-05 | Managers access their assigned branch(es) | Confirmed | IMPLEMENTED (main branch + `extra_branches`; tested) |
 | BR-06 | Branch-to-branch stock transfer; receiver confirms before stock becomes available | Confirmed | PLANNED |
 
 ## Users and permissions
@@ -105,7 +105,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Design points to settle before coding
 | # | Point | Why it matters |
 |---|---|---|
-| C-1 | "Managers access assigned branches" (plural): one branch per user, or several? | A single `User.branch` field cannot express several. Decide before the first migration; changing later is costly. |
+| C-1 | "Managers access assigned branches" (plural): one branch per user, or several? | A single `User.branch` field cannot express several. Decide before the first migration; changing later is costly. **Resolved 2026-12-08 by the owner: several.** Main `branch` plus `extra_branches` for Managers (`DECISIONS.md` D-16). |
 | C-2 | PostgreSQL in production | Use PostgreSQL in development too, so stock locking behaves as in production (`DECISIONS.md` D-06). **Resolved 2026-12-08.** |
 | C-3 | Tailwind CSS vs plain CSS | **Resolved:** Tailwind CSS (owner's technology list). Add it before building many pages (`DECISIONS.md` D-10). |
 | C-4 | Django's default `createsuperuser` skips model validation and gives the default role | Provide a safe way to create the first Owner (`PERMISSIONS.md`). Found while prototyping Stage 1. **IMPLEMENTED 2026-12-08:** `accounts.models.AppUserManager` makes `createsuperuser` create an Owner, and the database constraint `non_owner_must_have_branch` rejects any non-owner without a branch. |
@@ -125,5 +125,5 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 6. **Returns:** always back to sellable stock, or is a "damaged" outcome needed? Which branch receives the stock?
 7. **Employees:** full employee records and payroll, or only salary expense entries?
 8. **Cash closing:** is opening cash the previous day's counted cash? Who signs it off?
-9. **Manager scope:** one branch or several?
+9. ~~**Manager scope:** one branch or several?~~ **Answered 2026-12-08: several** (D-16).
 10. **Launch date:** not recorded anywhere; the roadmap uses relative weeks until it is fixed.
