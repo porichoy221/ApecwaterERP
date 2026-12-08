@@ -1,0 +1,51 @@
+/*
+  Tailwind CSS source file (docs/development/DECISIONS.md D-10).
+
+  This is NOT the file the browser loads. The Tailwind build reads this file
+  and every template, keeps only the classes we actually use, and writes the
+  result to static/css/app.css (which IS committed, so servers need no build).
+
+  Rebuild after changing templates (see README.md, "Styling"):
+      tailwindcss -i tailwind/input.css -o static/css/app.css --minify
+*/
+@import "tailwindcss";
+
+/* Look for class names in our templates and Python form widgets. */
+@source "../templates";
+@source "../**/forms.py";
+
+@theme {
+  --color-brand: #0b6e8a;
+  --color-brand-dark: #084f63;
+  --color-brand-light: #e2f1f6;
+}
+
+/* Plain form fields rendered by Django ({{ form.field }}) get a clean look
+   without adding classes in Python. */
+@layer base {
+  input[type=text], input[type=password], input[type=number], input[type=search],
+  input[type=email], select, textarea {
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900
+           focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30;
+  }
+  input[type=checkbox] { @apply h-4 w-4 accent-brand; }
+  a { @apply text-brand hover:underline; }
+  label { @apply mb-1 block text-sm font-semibold text-slate-700; }
+}
+
+/* A few reusable building blocks, so every page looks the same and templates
+   stay short. Use them like: <a class="btn-primary">, <div class="panel">. */
+@layer components {
+  .panel { @apply mb-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm; }
+  .page-title { @apply mb-4 text-2xl font-bold text-slate-800; }
+  .btn { @apply inline-block cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline; }
+  .btn-primary { @apply inline-block cursor-pointer rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark hover:no-underline; }
+  .tag { @apply inline-block rounded-full bg-brand-light px-2 py-0.5 text-xs font-medium text-brand-dark; }
+  .tag-muted { @apply inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600; }
+  .data-table { @apply w-full border-collapse text-left text-sm; }
+  .data-table th { @apply border-b border-slate-200 px-3 py-2 font-semibold text-slate-500; }
+  .data-table td { @apply border-b border-slate-100 px-3 py-2; }
+  .num { @apply text-right tabular-nums; }
+  .errorlist { @apply my-1 list-none p-0 text-sm text-red-700; }
+  .help { @apply mt-1 text-xs text-slate-500; }
+}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Stock history - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Stock history{% if selected_product %}: {{ selected_product }}{% endif %}{% if selected_branch %} at {{ selected_branch }}{% endif %}</h1>
+    <a class="btn" href="{% url 'inventory_stock' %}">Back to stock</a>
+  </div>
+  <p class="mb-4 text-sm text-slate-600">Every change to stock is listed here. Entries can never be edited or deleted; mistakes are corrected with a new adjustment.</p>
+  {% include 'inventory/_branch_filter.html' %}
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>When</th><th>Branch</th><th>Product</th><th>Type</th><th class="num">Change</th><th class="num">After</th><th>By</th><th>Reason</th></tr></thead>
+    <tbody>
+    {% for m in movements %}
+      <tr>
+        <td class="whitespace-nowrap">{{ m.created_at|date:"d M Y H:i" }}</td>
+        <td>{{ m.branch }}</td><td><span class="font-mono">{{ m.product.code }}</span> {{ m.product.name }}</td>
+        <td><span class="tag">{{ m.get_movement_type_display }}</span></td>
+        <td class="num font-semibold {% if m.quantity_change < 0 %}text-red-700{% else %}text-emerald-700{% endif %}">{% if m.quantity_change > 0 %}+{% endif %}{{ m.quantity_change }}</td>
+        <td class="num">{{ m.quantity_after }}</td>
+        <td>{{ m.created_by }}</td><td class="text-slate-600">{{ m.reason|default:"-" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8">No stock changes yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

@@ -1,6 +1,6 @@
 # Permissions
 
-Status: the three-step mechanism below is IMPLEMENTED and tested for Stage 1 pages. The matrix is PLANNED.
+Status: the three-step mechanism below is IMPLEMENTED and tested for Stage 1 and Stage 2 pages. The matrix rows "Products and prices", "Stock view" and "Opening stock / adjustment" are IMPLEMENTED (with the Stage 2 note below); the rest are PLANNED.
 
 ## Mechanism (IMPLEMENTED in Stage 1)
 1. **Logged in?** Anonymous visitors go to the login page.
@@ -35,6 +35,18 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 | Cash closing | A | C A own | C | - |
 | Reports | V all branches | V own | V own | own daily sales only |
 | Audit log | V | V own | - | - |
+
+## Stage 2 as built (IMPLEMENTED, tested)
+| Page / action | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Products list (selling price) | all | all | all | all |
+| Buying price shown | yes | yes | no | no |
+| New/edit product and category | yes | yes | 403 | 403 |
+| Stock and stock history | all branches | own branches (main + extra) | own branch | own branch |
+| Opening stock, adjustment | any branch | own branches only | 403 | 403 |
+
+- Role groups: `User.CATALOGUE_EDIT_ROLES`, `User.STOCK_CHANGE_ROLES`. The stock service checks role **and** branch again (`check_can_change_stock`).
+- **Differs from the proposed matrix (PENDING CONFIRMATION):** the matrix lets an Accountant enter opening stock/adjustments "with approval". There is no approval workflow yet, so Accountants can only view for now. Hiding the buying price from Salesmen and Accountants is also a default to confirm with the client.
 
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.

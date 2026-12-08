@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Categories - Apec Water{% endblock %}
+{% block content %}
+<div class="panel max-w-2xl">
+  <div class="mb-4 flex items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Categories</h1>
+    <a class="btn-primary" href="{% url 'inventory_category_create' %}">New category</a>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for c in categories %}
+      <tr><td>{{ c.name }}</td>
+          <td>{% if c.is_active %}<span class="tag">Active</span>{% else %}<span class="tag-muted">Inactive</span>{% endif %}</td>
+          <td><a href="{% url 'inventory_category_edit' c.pk %}">Edit</a></td></tr>
+    {% empty %}
+      <tr><td colspan="3">No categories yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

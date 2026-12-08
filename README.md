@@ -1,6 +1,7 @@
-# Apec Water ERP - Stage 1 (foundation)
+# Apec Water ERP - Stages 1 and 2
 
-Branches, users with roles, login and a dashboard.
+Branches, users with roles, login and a dashboard (Stage 1); products, categories,
+per-branch stock, opening stock, adjustments and stock history (Stage 2).
 
 ## Run it
 You need Python 3.12+ and PostgreSQL (16 or newer recommended).
@@ -21,7 +22,8 @@ You need Python 3.12+ and PostgreSQL (16 or newer recommended).
 3. Create the tables and start:
 
        python manage.py migrate
-       python manage.py seed_demo          # demo branches + users (development only)
+       python manage.py seed_demo            # demo branches + users (development only)
+       python manage.py seed_demo_inventory  # demo products + opening stock (development only)
        python manage.py runserver
 
 Open http://127.0.0.1:8000/ - demo users (owner, manager_hb, accountant_hb, salesman_hb,
@@ -29,13 +31,34 @@ salesman_sb1, salesman_sb2) all use the DEMO password printed by seed_demo. Neve
 
 All settings come from environment variables (or `.env` in development). See `.env.example`.
 
+## Styling (Tailwind CSS)
+Pages use [Tailwind CSS](https://tailwindcss.com) v4 (`docs/development/DECISIONS.md` D-10).
+You write Tailwind class names in the templates; a build step turns them into one
+small CSS file, `static/css/app.css`. That built file **is committed**, so the
+server and the automatic tests need no build tool. You only rebuild after changing
+classes in a template or in `tailwind/input.css`.
+
+1. Download the **standalone CLI** once (no Node.js needed) from
+   https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.5 - pick the file for
+   your computer (for example `tailwindcss-windows-x64.exe`, `tailwindcss-macos-arm64`,
+   `tailwindcss-linux-x64`), put it in the project folder and rename it `tailwindcss`
+   (`tailwindcss.exe` on Windows). It is ignored by Git.
+2. Rebuild:
+
+       ./tailwindcss -i tailwind/input.css -o static/css/app.css --minify
+
+   While editing templates, add `--watch` to rebuild automatically on every save.
+3. Commit the changed `static/css/app.css` together with the template change.
+
 ## Folder layout
     config/        settings (read from environment), root URLs, env.py helper
     accounts/      User (role, branch), RoleRequiredMixin, seed_demo command
     branches/      Branch, visible_to(user) filter, branch list page
     dashboard/     home page after login (reads only)
+    inventory/     categories, products, stock, stock movements; services.py changes stock
     templates/     HTML pages (templates/<app>/<page>.html)
-    static/        CSS
+    tailwind/      Tailwind source file (input.css); the build writes static/css/app.css
+    static/        built CSS (do not edit app.css by hand)
     docs/          requirements, architecture, security, development, deployment
     CLAUDE.md      working rules for AI assistants and developers (read first)
 
@@ -46,3 +69,6 @@ All settings come from environment variables (or `.env` in development). See `.e
 - Exactly one head branch (enforced by the database). Any number of sub-branches.
 - Every user except the Owner must belong to a branch.
 - Owner sees all branches; Manager sees only their own; Salesman/Accountant cannot open the branch list.
+- Stock changes only through `inventory.services.change_stock()`: it locks the row, refuses to go
+  below zero (the database refuses too) and records a movement that can never be edited or deleted.
+- Opening stock once per branch and product; every adjustment needs a reason.

@@ -4,18 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Apec Water{% endblock %}</title>
+  {# Built by Tailwind from tailwind/input.css; see README.md "Styling". #}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-100 text-slate-900">
   {% if user.is_authenticated %}
-  <nav class="topbar">
-    <span class="brand">Apec Water</span>
-    <a href="{% url 'dashboard' %}">Dashboard</a>
-    {% if user.can_view_branch_list %}<a href="{% url 'branch_list' %}">Branches</a>{% endif %}
-    <span>{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }}{% if user.branch %}, {{ user.branch }}{% endif %})</span>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike" type="submit">Log out</button></form>
+  <nav class="bg-brand-dark text-sm text-sky-100">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+      <span class="mr-auto text-base font-bold text-white">Apec Water</span>
+      <a class="text-sky-100 hover:text-white" href="{% url 'dashboard' %}">Dashboard</a>
+      <a class="text-sky-100 hover:text-white" href="{% url 'inventory_stock' %}">Stock</a>
+      <a class="text-sky-100 hover:text-white" href="{% url 'inventory_products' %}">Products</a>
+      {% if user.can_view_branch_list %}<a class="text-sky-100 hover:text-white" href="{% url 'branch_list' %}">Branches</a>{% endif %}
+      <span class="text-sky-200">{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }}{% if user.branch %}, {{ user.branch }}{% endif %})</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="cursor-pointer hover:text-white hover:underline" type="submit">Log out</button></form>
+    </div>
   </nav>
   {% endif %}
-  <main>{% block content %}{% endblock %}</main>
+  <main class="mx-auto max-w-6xl px-4 py-6">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="mb-4 rounded-md border px-4 py-3 text-sm {% if message.tags == 'error' %}border-red-200 bg-red-50 text-red-800{% else %}border-emerald-200 bg-emerald-50 text-emerald-800{% endif %}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

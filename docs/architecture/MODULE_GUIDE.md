@@ -1,6 +1,6 @@
 # Module Guide
 
-Status: `accounts`, `branches` and `dashboard` are IMPLEMENTED; the rest are PLANNED.
+Status: `accounts`, `branches`, `dashboard` and `inventory` are IMPLEMENTED; the rest are PLANNED.
 
 A "module" is a Django app. Each owns its tables, pages and business rules.
 
@@ -9,7 +9,7 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 |---|---|---|
 | `accounts` | custom `User` (role, branch, role groups), `RoleRequiredMixin`, `seed_demo` command | branches |
 | `branches` | `Branch`, `visible_to(user)`, branch list page | - (views use `accounts.permissions`, see D-15) |
-| `inventory` | Category, Product, Stock, StockMovement, adjustments | branches |
+| `inventory` | Category, Product, Stock, StockMovement; `services.change_stock()` (the only way to change stock), `enter_opening_stock()`, `adjust_stock()`; `seed_demo_inventory` command | branches, accounts (User for `created_by` and role groups) |
 | `purchasing` | Supplier, Purchase, SupplierPayment | inventory |
 | `transfers` | StockTransfer and items | inventory |
 | `customers` | Customer | branches |
@@ -34,7 +34,9 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
   admin.py
   tests.py      # models, services, views; split into a tests/ folder when it grows
 ```
-Project-level folders: `config/` (settings, root URLs), `templates/`, `static/`, `docs/`.
+Project-level folders: `config/` (settings, root URLs), `templates/`, `tailwind/` (CSS source), `static/` (built CSS), `docs/`.
+
+Later modules that move stock (purchasing, transfers, sales, returns) **must** call `inventory.services.change_stock()` inside their own `transaction.atomic()`; they never touch `Stock` directly.
 
 ## Dependency rules
 1. Foundation models never import business modules.

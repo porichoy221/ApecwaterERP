@@ -29,6 +29,10 @@ class User(AbstractUser):
     # Role groups used by more than one place (a page and the menu), defined
     # once so they can never disagree. Pages list them in `allowed_roles`.
     BRANCH_LIST_ROLES = (Role.OWNER, Role.MANAGER)
+    # Stage 2 (inventory). Everyone may VIEW products and their own branches'
+    # stock; these groups may CHANGE things. See docs/security/PERMISSIONS.md.
+    CATALOGUE_EDIT_ROLES = (Role.OWNER, Role.MANAGER)   # categories, products, prices
+    STOCK_CHANGE_ROLES = (Role.OWNER, Role.MANAGER)     # opening stock, adjustments
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SALESMAN)
     branch = models.ForeignKey(
@@ -80,6 +84,21 @@ class User(AbstractUser):
         if self.role == self.Role.MANAGER:
             ids.update(self.extra_branches.values_list('pk', flat=True))
         return ids
+
+    def can_work_at_branch(self, branch):
+        """True if this user may see `branch` (all branches for the Owner)."""
+        return self.can_see_all_branches or branch.pk in self.visible_branch_ids()
+
+    @property
+    def can_edit_catalogue(self):
+        """Used by the menu and pages: may add/edit categories and products."""
+        return self.role in self.CATALOGUE_EDIT_ROLES
+
+    @property
+    def can_change_stock(self):
+        """Used by the menu and pages: may enter opening stock and adjustments
+        (only at branches they can see; the service checks that too)."""
+        return self.role in self.STOCK_CHANGE_ROLES
 
     @property
     def can_view_branch_list(self):
