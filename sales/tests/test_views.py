@@ -177,3 +177,46 @@ class ReceiptTests(TestCase):
         self.assertEqual(r.context['other_paid'], D('200.00'))
         self.assertEqual(r.context['received_not_for_this_invoice'], D('100.00'))
         self.assertEqual(r.context['due'], D('0.00'))
+
+
+class PaymentReceiptTests(TestCase):
+    """Receipt for money received on the customer account page (old dues / advance)."""
+
+    def setUp(self):
+        make_shop(self)
+        self.sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                         lines=[Line(self.product, 2)], payments=[('cash', D('100'))])  # due 400
+        self.payment = services.receive_payment(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                                amount=D('500'), method='nagad')  # 400 to invoice, 100 advance
+
+    def receipt(self, user, payment, copy='customer'):
+        self.client.force_login(user)
+        return self.client.get(reverse('sales_payment_receipt', args=(payment.pk, copy)))
+
+    def test_shows_what_the_payment_paid_and_the_advance_left(self):
+        r = self.receipt(self.sales_hb, self.payment)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Customer copy')
+        self.assertContains(r, self.sale.invoice_no)
+        self.assertContains(r, 'Kept as advance')
+        self.assertEqual(r.context['advance_left'], D('100.00'))
+        self.assertEqual(r.context['balance'], D('-100.00'))
+        self.assertContains(r, '100.00 advance')
+        self.assertEqual(r.content.decode().count('window.print'), 1)  # only behind the button
+
+    def test_office_copy_and_every_role_at_the_branch(self):
+        for user in (self.owner, self.mgr_hb, self.acc_hb, self.sales_hb):
+            self.assertContains(self.receipt(user, self.payment, 'office'), 'Office copy')
+
+    def test_other_branch_unknown_copy_and_sale_payments_get_404(self):
+        self.assertEqual(self.receipt(self.sales_sb1, self.payment).status_code, 404)
+        self.assertEqual(self.receipt(self.sales_hb, self.payment, 'shop').status_code, 404)
+        with_sale = self.sale.payments.get()
+        self.assertEqual(self.receipt(self.sales_hb, with_sale).status_code, 404)  # on the sale's receipt
+
+    def test_customer_account_links_to_the_receipt(self):
+        self.client.force_login(self.sales_hb)
+        r = self.client.get(reverse('sales_customer_account', args=(self.customer.pk,)))
+        self.assertContains(r, reverse('sales_payment_receipt', args=(self.payment.pk, 'customer')))
+        self.assertContains(r, reverse('sales_payment_receipt', args=(self.payment.pk, 'office')))
+        self.assertNotContains(r, reverse('sales_payment_receipt', args=(self.sale.payments.get().pk, 'customer')))

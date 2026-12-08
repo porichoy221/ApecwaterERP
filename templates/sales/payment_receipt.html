@@ -1,0 +1,74 @@
+{% load static %}<!doctype html>
+{# Printable receipt for money received on the customer account page (an old due or an advance). Prints only when the user clicks Print. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ copy_label }} payment {{ payment.pk }} - Apec Water</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="bg-slate-100 text-slate-900 print:bg-white">
+  <div class="mx-auto flex max-w-2xl gap-2 px-4 pt-4 print:hidden">
+    <button type="button" class="btn-primary" onclick="window.print()">Print</button>
+    <a class="btn" href="{% url 'sales_customer_account' payment.customer_id %}">Back to customer</a>
+    <span class="ml-auto self-center text-xs text-slate-500">Nothing prints until you click Print.</span>
+  </div>
+
+  <main class="mx-auto my-4 max-w-2xl rounded-lg border border-slate-200 bg-white p-6 text-sm shadow-sm print:m-0 print:max-w-none print:border-0 print:p-0 print:shadow-none">
+    <header class="mb-4 flex items-start gap-4 border-b border-slate-300 pb-3">
+      <div class="mr-auto">
+        <p class="text-lg font-bold">APEC Water Technology</p>
+        <p>{{ payment.branch.name }}</p>
+        {% if payment.branch.address %}<p class="text-xs">{{ payment.branch.address|linebreaksbr }}</p>{% endif %}
+        {% if payment.branch.phone %}<p class="text-xs">Phone: {{ payment.branch.phone }}</p>{% endif %}
+      </div>
+      <div class="text-right">
+        <p class="text-base font-bold uppercase">Money receipt</p>
+        <p class="font-semibold">{{ copy_label }}</p>
+        <p>Payment <span class="font-mono">{{ receipt_no }}</span></p>
+        <p>{{ payment.created_at|date:"d M Y H:i" }}</p>
+      </div>
+    </header>
+
+    <section class="mb-3 flex gap-4">
+      <div class="mr-auto">
+        <p class="text-xs text-slate-500">Received from</p>
+        <p class="font-semibold">{{ payment.customer.name }}</p><p>{{ payment.customer.phone }}</p>
+        {% if payment.customer.address %}<p>{{ payment.customer.address }}</p>{% endif %}
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-slate-500">Received by</p>
+        <p>{{ payment.received_by.get_full_name|default:payment.received_by.username }}</p>
+      </div>
+    </section>
+
+    <p class="mb-3 text-base">Amount received: <span class="font-bold">{{ payment.amount }} BDT</span> by {{ payment.get_method_display }}</p>
+
+    <table class="w-full border-collapse">
+      <thead>
+        <tr class="border-b border-slate-400 text-left"><th class="py-1">Used for</th><th class="py-1 text-right">Amount</th></tr>
+      </thead>
+      <tbody>
+      {% for a in allocations %}
+        <tr class="border-b border-slate-200"><td class="py-1">Invoice <span class="font-mono">{{ a.sale.invoice_no }}</span> of {{ a.sale.created_at|date:"d M Y" }}</td><td class="py-1 text-right">{{ a.amount }}</td></tr>
+      {% endfor %}
+      {% if advance_left %}<tr class="border-b border-slate-200"><td class="py-1">Kept as advance at {{ payment.branch.name }}</td><td class="py-1 text-right">{{ advance_left }}</td></tr>{% endif %}
+      </tbody>
+      <tfoot>
+        <tr class="font-bold"><td class="pt-2 text-right">Total</td><td class="pt-2 text-right">{{ payment.amount }}</td></tr>
+        <tr><td class="text-right">Balance at {{ payment.branch.name }} now</td>
+            <td class="text-right">{% if balance > 0 %}{{ balance }} due{% elif balance < 0 %}{{ balance|floatformat:2|cut:"-" }} advance{% else %}0.00{% endif %}</td></tr>
+      </tfoot>
+    </table>
+
+    <p class="mt-2 text-right text-xs text-slate-500">"Used for" and balance as at printing, {% now "d M Y H:i" %}.</p>
+    {% if payment.note %}<p class="mt-3">Note: {{ payment.note }}</p>{% endif %}
+
+    <footer class="mt-12 flex justify-between gap-8 text-xs">
+      <p class="w-40 border-t border-slate-400 pt-1 text-center">Customer signature</p>
+      <p class="w-40 border-t border-slate-400 pt-1 text-center">{% if is_office_copy %}Checked by{% else %}Authorised signature{% endif %}</p>
+    </footer>
+    <p class="mt-4 text-center text-xs text-slate-500">Thank you.{% if is_office_copy %} Office copy: keep with the shop's records.{% endif %}</p>
+  </main>
+</body>
+</html>

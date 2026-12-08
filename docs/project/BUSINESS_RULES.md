@@ -50,7 +50,7 @@ flowchart TD
 1. **[C]** A sale records branch, salesman, customer, items, quantities, prices, discounts.
 2. **[C]** Stock is validated before saving. Saving and stock deduction happen in **one database transaction**: both succeed or neither does.
 3. **[C]** Invoice numbers are unique. Format: `<branch code>-<6-digit running number>` per branch, for example `HB-000142` (IMPLEMENTED; a locked counter row per branch).
-4. **[C]** Receipts never block saving. Two copies: the **customer copy** (money receipt) is needed and the **office copy** is optional. Each prints only when someone clicks its Print button; nothing prints automatically (owner, 2026-12-08; IMPLEMENTED, Stage 6, D-24).
+4. **[C]** Receipts never block saving. Two copies: the **customer copy** (money receipt) is needed and the **office copy** is optional. Each prints only when someone clicks its Print button; nothing prints automatically (owner, 2026-12-08; IMPLEMENTED, Stage 6, D-24). Money received later for an old due gets its own receipt in the same way.
 5. **[C]** A saved sale cannot be edited or cancelled by a salesman. Corrections use a *reversal* (section 9).
 6. **[C]** The unit cost of each item at the time of sale is copied onto the sale line, so later price changes never alter old profit. Cost = the **latest purchase price** of the product (owner, 2026-12-08; D-21); reference buying price if never purchased.
 7. **[C]** Prices include VAT; no separate VAT line (owner, 2026-12-08).

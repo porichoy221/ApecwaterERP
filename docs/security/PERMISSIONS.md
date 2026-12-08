@@ -83,8 +83,9 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 | Page | Owner | Manager | Accountant | Salesman |
 |---|---|---|---|---|
 | Customer receipt and office copy of an invoice | all | own branches | own branch | own branch |
+| Receipt for a due payment (customer and office copy) | all | own branches | own branch | own branch |
 
-- Same rule as the invoice page: anyone who can see the invoice can print it. An invoice of another branch returns 404, and so does an unknown copy name.
+- Same rule as the invoice page: anyone who can see the invoice can print it. An invoice or payment of another branch returns 404, and so does an unknown copy name.
 
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.
