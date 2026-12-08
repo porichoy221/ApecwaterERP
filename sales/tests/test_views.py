@@ -8,7 +8,7 @@ from django.urls import reverse
 from customers.models import Customer
 from inventory.models import Stock
 from sales import services
-from sales.models import Sale
+from sales.models import Sale, SaleReturn
 from sales.services import Line
 from .helpers import make_shop
 
@@ -220,3 +220,82 @@ class PaymentReceiptTests(TestCase):
         self.assertContains(r, reverse('sales_payment_receipt', args=(self.payment.pk, 'customer')))
         self.assertContains(r, reverse('sales_payment_receipt', args=(self.payment.pk, 'office')))
         self.assertNotContains(r, reverse('sales_payment_receipt', args=(self.sale.payments.get().pk, 'customer')))
+
+
+class ReturnPageTests(TestCase):
+    """Stage 7 pages: return form, list, detail, approve/reject, receipt."""
+
+    def setUp(self):
+        make_shop(self)
+        self.sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                         lines=[Line(self.product, 2)], payments=[('cash', D('500'))])
+
+    def post_return(self, user, **overrides):
+        data = {'settlement': 'credit', 'refund_method': '', 'customer_phone': '', 'note': 'Leaking',
+                'lines-TOTAL_FORMS': '1', 'lines-INITIAL_FORMS': '1',
+                'lines-0-quantity': '1', 'lines-0-condition': 'restock'}
+        data.update(overrides)
+        self.client.force_login(user)
+        return self.client.post(reverse('sales_return_create', args=(self.sale.pk,)), data)
+
+    def test_salesman_return_waits_then_manager_approves_and_prints(self):
+        r = self.post_return(self.sales_hb)
+        ret = SaleReturn.objects.get()
+        self.assertRedirects(r, reverse('sales_return_detail', args=(ret.pk,)))
+        self.assertEqual(ret.status, 'pending')
+        self.assertEqual(Stock.objects.get(branch=self.hb, product=self.product).quantity, 98)
+        # Salesman sees no approve button and cannot post an approval.
+        page = self.client.get(reverse('sales_return_detail', args=(ret.pk,)))
+        self.assertNotContains(page, 'Approve return')
+        r = self.client.post(reverse('sales_return_decide', args=(ret.pk, 'approve')))
+        self.assertEqual(r.status_code, 403)
+        # Receipt only after approval.
+        self.assertEqual(self.client.get(reverse('sales_return_receipt', args=(ret.pk, 'customer'))).status_code, 404)
+        self.client.force_login(self.mgr_hb)
+        self.assertContains(self.client.get(reverse('sales_return_detail', args=(ret.pk,))), 'Approve return')
+        self.client.post(reverse('sales_return_decide', args=(ret.pk, 'approve')))
+        ret.refresh_from_db()
+        self.assertEqual(ret.status, 'approved')
+        self.assertEqual(Stock.objects.get(branch=self.hb, product=self.product).quantity, 99)
+        r = self.client.get(reverse('sales_return_receipt', args=(ret.pk, 'customer')))
+        self.assertContains(r, 'Return receipt')
+        self.assertContains(r, 'Kept as credit')
+
+    def test_reject_needs_a_reason(self):
+        self.post_return(self.sales_hb)
+        ret = SaleReturn.objects.get()
+        self.client.force_login(self.mgr_hb)
+        self.client.post(reverse('sales_return_decide', args=(ret.pk, 'reject')), {'reason': ''})
+        ret.refresh_from_db()
+        self.assertEqual(ret.status, 'pending')
+        self.client.post(reverse('sales_return_decide', args=(ret.pk, 'reject')), {'reason': 'Used'})
+        ret.refresh_from_db()
+        self.assertEqual(ret.status, 'rejected')
+
+    def test_owner_refund_is_approved_at_once_and_errors_are_shown(self):
+        r = self.post_return(self.owner, settlement='refund')
+        self.assertContains(r, 'Choose how the money is given back')
+        r = self.post_return(self.owner, settlement='refund', refund_method='cash')
+        self.assertEqual(SaleReturn.objects.get().refunded, D('250.00'))
+        r = self.post_return(self.owner, **{'lines-0-quantity': '5'})
+        self.assertContains(r, 'can still be returned')
+
+    def test_who_can_open_the_return_page(self):
+        url = reverse('sales_return_create', args=(self.sale.pk,))
+        for user, code in ((self.acc_hb, 403), (self.sales_sb1, 404), (self.sales_hb, 200)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(url).status_code, code, user.role)
+
+    def test_list_invoice_and_account_show_the_return(self):
+        sale = services.create_sale(user=self.sales_hb, branch=self.hb, customer=self.customer,
+                                    lines=[Line(self.product, 2)], payments=[('cash', D('100'))])  # due 400
+        ret = services.create_return(user=self.owner, sale=sale, settlement='refund', refund_method='cash',
+                                     lines=[services.ReturnLine(sale.items.get(), D('1'))])
+        self.client.force_login(self.acc_hb)
+        self.assertContains(self.client.get(reverse('sales_returns')), ret.number)
+        r = self.client.get(reverse('sales_list'))
+        self.assertEqual({s.pk: s.due for s in r.context['sales']}[sale.pk], D('150.00'))
+        r = self.client.get(reverse('sales_detail', args=(sale.pk,)))
+        self.assertEqual(r.context['due'], D('150.00'))
+        self.assertContains(r, ret.number)
+        self.assertContains(self.client.get(reverse('sales_customer_account', args=(self.customer.pk,))), ret.number)

@@ -81,10 +81,13 @@ Worked example (customer X at branch A):
 - **[C]** Ledger lines are never edited or deleted; mistakes are reversed with a new line.
 
 ## 6. Returns and exchanges
-- **[C]** Returned goods go back into stock automatically (a stock movement of type "return").
-- **[C]** In an exchange, if the replacement costs more, the customer pays the difference.
-- **[P]** A return creates a negative ledger line (reduces due, or creates advance, or is refunded - see open question 5/6 in `REQUIREMENTS.md`).
-- **[P]** A return must reference the original sale and cannot exceed the quantity sold.
+IMPLEMENTED (Stage 7, `sales.services.create_return()`, tested; owner answers 2026-12-08, D-25).
+- **[C]** Returned goods go back into stock automatically (a stock movement of type "return"). An item marked **damaged** is recorded on the return but not added to stock.
+- **[C]** A return references the original sale and is taken only at that sale's branch. Returned quantity (approved plus waiting) cannot exceed the quantity sold. No time limit.
+- **[C]** A returned item is worth what the customer paid for it: its line total minus its share of the invoice discount. A free item is worth 0. When the last of a line comes back it gets exactly what is left, so returns never give back more than was paid.
+- **[C]** The value first lowers the amount still due on that invoice (a negative "return" ledger line). The rest is, as the salesman chooses, **given back** (by a payment method) or **kept as credit**: credit pays the customer's other dues at that branch (oldest first) and then stays as an advance. A walk-in sale's credit needs a customer to hold it.
+- **[C]** Owner and Manager returns take effect at once. A **salesman's return waits** for an Owner or Manager of that branch to approve it (or reject it with a reason); stock and money change only on approval.
+- **[C]** In an exchange, if the replacement costs more, the customer pays the difference. **Built as:** a return kept as credit, then a normal new sale, which uses the credit automatically.
 
 ## 7. Purchases and suppliers
 - **[C]** A purchase increases the buying branch's stock and creates a supplier payable.

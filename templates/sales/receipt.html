@@ -69,6 +69,7 @@
         {% if received_not_for_this_invoice %}<tr><td colspan="4" class="text-right">Of that, used for older dues / kept as advance</td><td class="text-right">-{{ received_not_for_this_invoice }}</td></tr>{% endif %}
         {% if other_paid %}<tr><td colspan="4" class="text-right">Paid from advance / other payments</td><td class="text-right">{{ other_paid }}</td></tr>{% endif %}
         <tr><td colspan="4" class="text-right">Total paid</td><td class="text-right">{{ paid }}</td></tr>
+        {% if returned %}<tr><td colspan="4" class="text-right">Returned goods (taken off the due)</td><td class="text-right">{{ returned }}</td></tr>{% endif %}
         <tr class="font-bold"><td colspan="4" class="text-right">Due on this invoice</td><td class="text-right">{{ due }}</td></tr>
       </tfoot>
     </table>

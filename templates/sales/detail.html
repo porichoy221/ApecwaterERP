@@ -1,5 +1,15 @@
 {% extends 'base.html' %}
-{% block title %}Invoice {{ sale.invoice_no }} - Apec Water{% endblock %}
+{% block title %}Invoice {{ sale.invoice_no }} - Apec Water{% if returns %}
+<div class="panel">
+  <h2 class="mb-2 font-semibold">Returns</h2>
+  <ul class="text-sm">
+  {% for r in returns %}
+    <li><a class="font-mono" href="{% url 'sales_return_detail' r.pk %}">{{ r.number }}</a> {{ r.created_at|date:"d M Y" }}: {% for i in r.items.all %}{{ i.quantity|floatformat:"-2" }} {{ i.sale_item.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}, value {{ r.credit_total }} <span class="tag{% if r.is_pending %} bg-amber-100 text-amber-800{% endif %}">{{ r.get_status_display }}</span></li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}
 {% block content %}
 <div class="panel">
   <div class="mb-3 flex flex-wrap items-start gap-3">
@@ -10,6 +20,7 @@
     <div class="flex gap-2">
       <a class="btn-primary" href="{% url 'sales_receipt' sale.pk 'customer' %}" target="_blank">Print customer receipt</a>
       <a class="btn" href="{% url 'sales_receipt' sale.pk 'office' %}" target="_blank">Print office copy</a>
+      {% if can_return %}<a class="btn" href="{% url 'sales_return_create' sale.pk %}">Return / exchange</a>{% endif %}
     </div>
   </div>
   <div class="mb-3 flex justify-end">
@@ -33,6 +44,7 @@
     {% if sale.invoice_discount %}<tr><td colspan="4" class="num">Invoice discount</td><td class="num">-{{ sale.invoice_discount }}</td></tr>{% endif %}
     <tr><td colspan="4" class="num font-semibold">Total (BDT, VAT included)</td><td class="num font-semibold">{{ sale.total }}</td></tr>
     <tr><td colspan="4" class="num">Paid</td><td class="num">{{ paid }}</td></tr>
+    {% if returned %}<tr><td colspan="4" class="num">Returned goods (taken off the due)</td><td class="num">{{ returned }}</td></tr>{% endif %}
     <tr><td colspan="4" class="num font-semibold">Due</td><td class="num font-semibold {% if due > 0 %}text-red-700{% endif %}">{{ due }}</td></tr>
     </tbody>
   </table>
@@ -46,6 +58,6 @@
     <li>{{ a.amount }} from {{ a.payment.get_method_display }} payment of {{ a.payment.created_at|date:"d M Y" }}{% if a.payment.sale_id != sale.pk %} (earlier payment / advance){% endif %}</li>
   {% empty %}<li class="text-slate-500">Nothing paid yet.</li>{% endfor %}
   </ul>
-  <p class="mt-3 text-xs text-slate-500">A saved sale cannot be edited. Corrections and returns come with later stages.</p>
+  <p class="mt-3 text-xs text-slate-500">A saved sale cannot be edited. Returned goods are recorded as a return (button above); other corrections come with a later stage.</p>
 </div>
 {% endblock %}

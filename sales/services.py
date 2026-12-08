@@ -13,6 +13,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Sum
+from django.utils import timezone
 
 from common.choices import PaymentMethod
 from customers.models import Customer
@@ -20,7 +21,8 @@ from inventory import services as inventory_services
 from inventory.models import StockMovement
 from purchasing.models import PurchaseItem
 from .models import (
-    CustomerLedgerEntry, CustomerPayment, InvoiceCounter, PaymentAllocation, Sale, SaleItem,
+    RETURN_CREDIT, CustomerLedgerEntry, CustomerPayment, InvoiceCounter, PaymentAllocation, Sale, SaleItem,
+    SaleReturn, SaleReturnItem,
 )
 
 ZERO = Decimal('0.00')
@@ -105,8 +107,36 @@ def amount_paid(sale):
     return sale.allocations.aggregate(s=Sum('amount'))['s'] or ZERO
 
 
+def amount_returned(sale):
+    """The part of approved returns that lowered this invoice's due."""
+    return (sale.returns.filter(status=SaleReturn.Status.APPROVED)
+            .aggregate(s=Sum('applied_to_invoice'))['s'] or ZERO)
+
+
 def amount_due(sale):
-    return sale.total - amount_paid(sale)
+    return sale.total - amount_paid(sale) - amount_returned(sale)
+
+
+def item_net_values(sale):
+    """What the customer really paid for each line: the line total minus its
+    share of the invoice discount (shared in proportion to line totals).
+    The shares are rounded to the paisa and the last line takes the
+    rounding difference, so the values always add up to `sale.total`.
+    Used to work out how much a returned item is worth (Stage 7). A free
+    item is worth 0. Returns {sale_item_id: value}."""
+    items = list(sale.items.order_by('pk'))
+    base = sum((i.line_total for i in items), ZERO)
+    values, left = {}, sale.total
+    for n, item in enumerate(items):
+        if n == len(items) - 1:
+            value = left
+        elif base == 0:
+            value = ZERO
+        else:
+            value = (sale.total * item.line_total / base).quantize(CENT, rounding=ROUND_HALF_UP)
+        values[item.pk] = value
+        left -= value
+    return values
 
 
 def unallocated(payment):
@@ -163,12 +193,14 @@ def _apply_advances(sale):
             due -= used
 
 
-def _record_payment(*, user, branch, customer, amount, method, sale=None, note=''):
-    if method not in PaymentMethod.values:
+def _record_payment(*, user, branch, customer, amount, method, sale=None, note='', sale_return=None):
+    if sale_return is not None:
+        method = RETURN_CREDIT   # not money received: the value of returned goods
+    elif method not in PaymentMethod.values:
         raise SaleError('Choose a valid payment method.')
     payment = CustomerPayment.objects.create(
         branch=branch, customer=customer, sale=sale, amount=amount, method=method,
-        note=note.strip(), received_by=user)
+        note=note.strip(), received_by=user, sale_return=sale_return)
     if customer is not None:
         CustomerLedgerEntry.objects.create(
             customer=customer, branch=branch, entry_type=CustomerLedgerEntry.Type.PAYMENT,
@@ -314,3 +346,175 @@ def receive_payment(*, user, branch, customer, amount, method, note=''):
                                   amount=amount, method=method, note=note)
         _allocate_oldest_first(payment, amount)
     return payment
+
+
+# --- Returns and exchanges (Stage 7, D-25) ---------------------------------------
+
+@dataclass
+class ReturnLine:
+    """How much of one invoice line comes back, and in what condition."""
+    sale_item: object
+    quantity: Decimal
+    condition: str = SaleReturnItem.Condition.RESTOCK
+
+
+def _num(quantity):
+    """2.00 -> '2', 1.50 -> '1.5' (for messages)."""
+    return f'{quantity.normalize():f}'
+
+
+def check_can_request_return(user, branch):
+    if not (user.can_sell and user.can_work_at_branch(branch)):
+        raise PermissionDenied(f'You are not allowed to take returns at {branch}.')
+
+
+def check_can_approve_return(user, branch):
+    if not (user.can_reverse and user.can_work_at_branch(branch)):
+        raise PermissionDenied(f'Only the Owner or a Manager of {branch} can approve returns.')
+
+
+def quantity_returned(sale_item, include_pending=True):
+    """How much of this invoice line is already returned (or waiting)."""
+    statuses = [SaleReturn.Status.APPROVED] + ([SaleReturn.Status.PENDING] if include_pending else [])
+    return (sale_item.return_items.filter(sale_return__status__in=statuses)
+            .aggregate(s=Sum('quantity'))['s'] or ZERO)
+
+
+def return_credit(sale_item, quantity, net_value):
+    """What `quantity` of this line is worth: the share of what the customer
+    really paid for the line (`net_value`, see item_net_values). When the
+    last of the line comes back it gets exactly what is left, so the
+    returns of a line never add up to more or less than was paid."""
+    earlier = (sale_item.return_items.exclude(sale_return__status=SaleReturn.Status.REJECTED)
+               .aggregate(s=Sum('credit'))['s'] or ZERO)
+    if quantity_returned(sale_item) + quantity == sale_item.quantity:
+        return net_value - earlier
+    return (net_value * quantity / sale_item.quantity).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def create_return(*, user, sale, lines, settlement, refund_method='', customer=None, note=''):
+    """Enter a return for `sale` at the sale's own branch (owner, 2026-12-08).
+
+    `lines`: list of `ReturnLine`. `settlement`: SaleReturn.Settlement.
+    `customer`: only for a walk-in sale kept as credit (who gets it).
+    An Owner or Manager's return is approved at once; a salesman's waits.
+    """
+    branch = sale.branch
+    check_can_request_return(user, branch)
+    if not lines:
+        raise SaleError('Choose at least one item to return.')
+    if settlement not in SaleReturn.Settlement.values:
+        raise SaleError('Choose what happens to the money.')
+    if settlement == SaleReturn.Settlement.REFUND:
+        if refund_method not in PaymentMethod.values:
+            raise SaleError('Choose how the money is given back.')
+    else:
+        refund_method = ''
+    if sale.customer is not None:
+        customer = sale.customer
+    elif settlement == SaleReturn.Settlement.CREDIT and customer is None:
+        raise SaleError('This was a walk-in sale. Enter the customer who keeps the credit, '
+                        'or give the money back.')
+
+    with transaction.atomic():
+        # Lock the sale so two returns of the same items are checked one after the other.
+        Sale.objects.select_for_update().get(pk=sale.pk)
+        values = item_net_values(sale)
+        priced, seen = [], set()
+        for line in lines:
+            item = line.sale_item
+            if item.sale_id != sale.pk:
+                raise SaleError('A returned item must come from this invoice.')
+            if item.pk in seen:
+                raise SaleError(f'{item.product.code} is listed twice.')
+            seen.add(item.pk)
+            if line.condition not in SaleReturnItem.Condition.values:
+                raise SaleError('Choose the condition of each returned item.')
+            quantity = inventory_services.clean_quantity(item.product, line.quantity)
+            if quantity <= 0:
+                raise SaleError(f'Quantity of {item.product.code} must be more than zero.')
+            left = item.quantity - quantity_returned(item)
+            if quantity > left:
+                raise SaleError(f'Only {_num(left)} of {item.product.code} can still be returned '
+                                f'(sold {_num(item.quantity)}, already returned or waiting for approval '
+                                f'{_num(item.quantity - left)}).')
+            priced.append((item, quantity, line.condition, return_credit(item, quantity, values[item.pk])))
+
+        sale_return = SaleReturn.objects.create(
+            branch=branch, sale=sale, customer=customer, settlement=settlement, refund_method=refund_method,
+            note=note.strip(), credit_total=sum((p[3] for p in priced), ZERO), requested_by=user)
+        for item, quantity, condition, credit in priced:
+            SaleReturnItem.objects.create(sale_return=sale_return, sale_item=item, quantity=quantity,
+                                          condition=condition, credit=credit)
+        if user.can_reverse:
+            _approve(sale_return, user)
+    return sale_return
+
+
+def approve_return(*, user, sale_return):
+    """An Owner or Manager of the branch accepts a salesman's return."""
+    check_can_approve_return(user, sale_return.branch)
+    with transaction.atomic():
+        _approve(sale_return, user)
+    return sale_return
+
+
+def reject_return(*, user, sale_return, reason):
+    """Refuse a waiting return: nothing changes in stock or money."""
+    check_can_approve_return(user, sale_return.branch)
+    reason = (reason or '').strip()
+    if not reason:
+        raise SaleError('A reason is required.')
+    with transaction.atomic():
+        locked = _lock_pending_return(sale_return)
+        locked.status = SaleReturn.Status.REJECTED
+        locked.decided_by, locked.decided_at, locked.rejection_reason = user, timezone.now(), reason
+        locked.save(update_fields=['status', 'decided_by', 'decided_at', 'rejection_reason'])
+    sale_return.refresh_from_db()
+    return sale_return
+
+
+def _lock_pending_return(sale_return):
+    locked = SaleReturn.objects.select_for_update().get(pk=sale_return.pk)
+    if not locked.is_pending:
+        raise SaleError(f'Return {locked.number} is already {locked.get_status_display().lower()}.')
+    return locked
+
+
+def _approve(sale_return, user):
+    """Stock back in, then the money (inside the caller's transaction):
+    1. the value first lowers the due on the original invoice (ledger line);
+    2. the rest is refunded, or kept as a return credit that pays other dues
+       at this branch (oldest first) and then stays as an advance."""
+    ret = _lock_pending_return(sale_return)
+    sale = Sale.objects.select_for_update().get(pk=ret.sale_id)
+    if ret.customer_id:
+        Customer.objects.select_for_update().get(pk=ret.customer_id)
+    for item in ret.items.select_related('sale_item__product').order_by('sale_item__product_id'):
+        if item.condition == SaleReturnItem.Condition.RESTOCK:
+            inventory_services.change_stock(
+                branch=ret.branch, product=item.sale_item.product, change=item.quantity,
+                movement_type=StockMovement.Type.RETURN, user=user,
+                reason=f'Return {ret.number} of sale {sale.invoice_no}')
+
+    applied = min(ret.credit_total, max(amount_due(sale), ZERO)) if sale.customer_id else ZERO
+    rest = ret.credit_total - applied
+    if applied > 0:
+        CustomerLedgerEntry.objects.create(
+            customer=sale.customer, branch=ret.branch, entry_type=CustomerLedgerEntry.Type.RETURN,
+            amount=-applied, sale_return=ret, created_by=user)
+    ret.applied_to_invoice = applied
+    if ret.settlement == SaleReturn.Settlement.REFUND:
+        ret.refunded = rest
+    else:
+        ret.credited = rest
+    ret.status = SaleReturn.Status.APPROVED
+    ret.decided_by, ret.decided_at = user, timezone.now()
+    ret.save(update_fields=['applied_to_invoice', 'refunded', 'credited', 'status', 'decided_by', 'decided_at'])
+    if ret.credited > 0:
+        payment = _record_payment(user=user, branch=ret.branch, customer=ret.customer, amount=ret.credited,
+                                  method=RETURN_CREDIT, sale_return=ret,
+                                  note=f'Credit from return {ret.number} of sale {sale.invoice_no}')
+        _allocate_oldest_first(payment, ret.credited)   # other dues first, then advance
+    sale_return.refresh_from_db()
+    return ret

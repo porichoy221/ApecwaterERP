@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Return {{ ret.number }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-3 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Return <span class="font-mono">{{ ret.number }}</span> <span class="tag{% if ret.is_pending %} bg-amber-100 text-amber-800{% endif %}">{{ ret.get_status_display }}</span></h1>
+    {% if ret.status == 'approved' %}
+      <a class="btn-primary" href="{% url 'sales_return_receipt' ret.pk 'customer' %}" target="_blank">Print customer receipt</a>
+      <a class="btn" href="{% url 'sales_return_receipt' ret.pk 'office' %}" target="_blank">Print office copy</a>
+      {% if ret.credited and user.can_sell %}<a class="btn" href="{% url 'sales_create' %}?phone={{ ret.customer.phone|urlencode }}">New sale (exchange)</a>{% endif %}
+    {% endif %}
+  </div>
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+    <dt class="text-slate-500">Invoice</dt><dd><a class="font-mono" href="{% url 'sales_detail' ret.sale_id %}">{{ ret.sale.invoice_no }}</a></dd>
+    <dt class="text-slate-500">Branch</dt><dd>{{ ret.branch }}</dd>
+    <dt class="text-slate-500">Customer</dt><dd>{% if ret.customer %}<a href="{% url 'sales_customer_account' ret.customer_id %}">{{ ret.customer }}</a>{% else %}Walk-in{% endif %}</dd>
+    <dt class="text-slate-500">Entered by</dt><dd>{{ ret.requested_by }}, {{ ret.created_at|date:"d M Y H:i" }}</dd>
+    <dt class="text-slate-500">Money</dt><dd>{{ ret.get_settlement_display }}{% if ret.refund_method %} ({{ ret.get_refund_method_display }}){% endif %}</dd>
+    <dt class="text-slate-500">Note</dt><dd>{{ ret.note|default:"-" }}</dd>
+    {% if ret.decided_by %}<dt class="text-slate-500">{{ ret.get_status_display }} by</dt><dd>{{ ret.decided_by }}, {{ ret.decided_at|date:"d M Y H:i" }}</dd>{% endif %}
+    {% if ret.rejection_reason %}<dt class="text-slate-500">Reason</dt><dd>{{ ret.rejection_reason }}</dd>{% endif %}
+  </dl>
+  {% if summary %}<p class="mt-3 text-sm font-semibold">{{ summary }}</p>{% endif %}
+  {% if ret.is_pending %}<p class="mt-3 text-sm text-slate-600">Waiting for an Owner or Manager of {{ ret.branch }}. Nothing has changed in stock or money yet.</p>{% endif %}
+</div>
+<div class="panel">
+  <table class="data-table">
+    <thead><tr><th>Product</th><th class="num">Quantity</th><th>Condition</th><th class="num">Value</th></tr></thead>
+    <tbody>
+    {% for i in items %}<tr><td><span class="font-mono">{{ i.sale_item.product.code }}</span> {{ i.sale_item.product.name }}{% if i.sale_item.is_free %} <span class="tag">Free</span>{% endif %}</td>
+      <td class="num">{{ i.quantity|floatformat:"-2" }} {{ i.sale_item.product.get_unit_display }}</td><td>{{ i.get_condition_display }}</td><td class="num">{{ i.credit }}</td></tr>{% endfor %}
+    <tr><td colspan="3" class="num font-semibold">Total value</td><td class="num font-semibold">{{ ret.credit_total }}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% if can_decide %}
+<div class="panel max-w-2xl">
+  <h2 class="mb-2 text-lg font-semibold">Decide</h2>
+  <form method="post" action="{% url 'sales_return_decide' ret.pk 'approve' %}" class="mb-4">{% csrf_token %}
+    <button class="btn-primary" type="submit">Approve return</button>
+    <span class="ml-2 text-sm text-slate-600">Stock comes back and the money is settled as chosen.</span>
+  </form>
+  <form method="post" action="{% url 'sales_return_decide' ret.pk 'reject' %}" class="space-y-2">{% csrf_token %}
+    {{ reject_form.reason.label_tag }}{{ reject_form.reason }}
+    <button class="btn" type="submit">Reject return</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

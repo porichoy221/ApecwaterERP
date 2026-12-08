@@ -1,0 +1,65 @@
+{% load static %}<!doctype html>
+{# Printable return receipt (Stage 7). Prints only when the user clicks Print (D-24). #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ copy_label }} return {{ ret.number }} - Apec Water</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="bg-slate-100 text-slate-900 print:bg-white">
+  <div class="mx-auto flex max-w-2xl gap-2 px-4 pt-4 print:hidden">
+    <button type="button" class="btn-primary" onclick="window.print()">Print</button>
+    <a class="btn" href="{% url 'sales_return_detail' ret.pk %}">Back to return</a>
+    <span class="ml-auto self-center text-xs text-slate-500">Nothing prints until you click Print.</span>
+  </div>
+
+  <main class="mx-auto my-4 max-w-2xl rounded-lg border border-slate-200 bg-white p-6 text-sm shadow-sm print:m-0 print:max-w-none print:border-0 print:p-0 print:shadow-none">
+    <header class="mb-4 flex items-start gap-4 border-b border-slate-300 pb-3">
+      <div class="mr-auto">
+        <p class="text-lg font-bold">APEC Water Technology</p>
+        <p>{{ ret.branch.name }}</p>
+        {% if ret.branch.address %}<p class="text-xs">{{ ret.branch.address|linebreaksbr }}</p>{% endif %}
+        {% if ret.branch.phone %}<p class="text-xs">Phone: {{ ret.branch.phone }}</p>{% endif %}
+      </div>
+      <div class="text-right">
+        <p class="text-base font-bold uppercase">Return receipt</p>
+        <p class="font-semibold">{{ copy_label }}</p>
+        <p>Return <span class="font-mono">{{ ret.number }}</span></p>
+        <p>Invoice <span class="font-mono">{{ ret.sale.invoice_no }}</span> of {{ ret.sale.created_at|date:"d M Y" }}</p>
+        <p>{{ ret.decided_at|date:"d M Y H:i" }}</p>
+      </div>
+    </header>
+
+    <section class="mb-3">
+      <p class="text-xs text-slate-500">Customer</p>
+      {% if ret.customer %}<p class="font-semibold">{{ ret.customer.name }}</p><p>{{ ret.customer.phone }}</p>{% else %}<p class="font-semibold">Walk-in customer</p>{% endif %}
+    </section>
+
+    <table class="w-full border-collapse">
+      <thead>
+        <tr class="border-b border-slate-400 text-left"><th class="py-1">Item returned</th><th class="py-1 text-right">Qty</th><th class="py-1">Condition</th><th class="py-1 text-right">Value</th></tr>
+      </thead>
+      <tbody>
+      {% for i in items %}
+        <tr class="border-b border-slate-200"><td class="py-1">{{ i.sale_item.product.name }}{% if i.sale_item.is_free %} (Free){% endif %}</td>
+          <td class="py-1 text-right">{{ i.quantity|floatformat:"-2" }} {{ i.sale_item.product.get_unit_display }}</td>
+          <td class="py-1">{{ i.get_condition_display }}</td><td class="py-1 text-right">{{ i.credit }}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="font-bold"><td colspan="3" class="pt-2 text-right">Total value</td><td class="pt-2 text-right">{{ ret.credit_total }}</td></tr>
+        {% if ret.applied_to_invoice %}<tr><td colspan="3" class="text-right">Taken off the due of invoice {{ ret.sale.invoice_no }}</td><td class="text-right">{{ ret.applied_to_invoice }}</td></tr>{% endif %}
+        {% if ret.refunded %}<tr><td colspan="3" class="text-right">Money given back by {{ ret.get_refund_method_display }}</td><td class="text-right">{{ ret.refunded }}</td></tr>{% endif %}
+        {% if ret.credited %}<tr><td colspan="3" class="text-right">Kept as credit at {{ ret.branch.name }} (pays dues, then advance)</td><td class="text-right">{{ ret.credited }}</td></tr>{% endif %}
+      </tfoot>
+    </table>
+
+    <footer class="mt-12 flex justify-between gap-8 text-xs">
+      <p class="w-40 border-t border-slate-400 pt-1 text-center">Customer signature</p>
+      <p class="w-40 border-t border-slate-400 pt-1 text-center">{% if is_office_copy %}Checked by{% else %}Authorised signature{% endif %}</p>
+    </footer>
+    {% if is_office_copy %}<p class="mt-4 text-center text-xs text-slate-500">Office copy: keep with the shop's records.</p>{% endif %}
+  </main>
+</body>
+</html>

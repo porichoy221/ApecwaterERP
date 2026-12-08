@@ -99,3 +99,24 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 
 ## D-24 Receipts printed on demand
 **Decision (owner, 2026-12-08), built in Stage 6:** the customer copy (money receipt) is needed; the office copy is optional and printed only when the office needs it. Neither prints by itself: each prints only when someone clicks Print. **How:** the invoice page has two buttons, "Print customer receipt" and "Print office copy". Each opens a print page (`/sales/<id>/receipt/customer/` or `/office/`) in a new tab, and the page's Print button calls the browser's print. The browser's print dialog picks the printer and paper. The receipt shows the branch, invoice number and date, customer, salesman, each item with price, discount and "(Free)", the totals ("VAT included"), the money received by each method, any part that paid older dues or became an advance, any part paid from an advance, the total paid and the due on this invoice. Paid and due are worked out when the page is printed, so a reprint after a later payment shows the new due (the receipt says "as at printing"). **Payment receipt (owner, 2026-12-08, added after Stage 6):** money received on the customer account page (an old due or an advance) has its own receipt, customer and office copy, opened from the "Print receipt" and "Office copy" links on that payment's ledger line (`/sales/payments/<id>/receipt/customer/`). It shows the amount and method, which invoices it paid, what is kept as advance, and the balance at that branch as at printing. Its number is `<branch code>-P<payment id>` (for example `HB-P000003`): unique, but not a running number per branch. A payment taken with a sale is on that sale's receipt instead. **Not built:** logging who printed (audit log, Stage 10; the server can only see that the page was opened, not that it was printed); a thermal-printer (80 mm) layout: the page fits A4/A5, and the paper size is PENDING CONFIRMATION.
+
+## D-25 Returns and exchanges
+**Decision (owner, 2026-12-08, "all yes" to the six proposals), built in Stage 7:**
+1. Money: the value first lowers what is still due on that invoice. The salesman then chooses for the rest: give it back (by a payment method), or keep it as credit. Credit pays the customer's other dues at that branch, oldest first, and the rest stays as an advance.
+2. Each returned item is "back to stock" or "damaged". Damaged items are recorded, not restocked.
+3. Returns happen only at the branch of the sale.
+4. Owner and Manager returns take effect at once. A salesman's return waits for an Owner or Manager of that branch to approve or reject it (rejecting needs a reason).
+5. There is no time limit.
+6. Value = what the customer paid: the line total minus its share of the invoice discount, shared in proportion to line totals. A free item is worth 0.
+
+**How:**
+- `SaleReturn` and `SaleReturnItem` live in the `sales` app, not a separate `returns` app, because ledger lines and payments must point to returns. This is the same reason as D-23.
+- The credit is a `CustomerPayment` with method `return_credit`, so the existing oldest-first allocation and automatic advance work unchanged.
+- An **exchange** is a return kept as credit followed by a normal new sale, which uses the credit automatically.
+- The quantity check locks the sale row, so two returns of the last unit cannot both pass (tested).
+- Return numbers are `<branch code>-R<return id>`. A printable return receipt (customer and office copy) works like D-24.
+
+**Not built:**
+- A report of damaged items.
+- A refund of credit already kept as an advance. The credit is used on a later sale.
+- Cash-closing use of refunds (Stage 8 will count `SaleReturn.refunded` by method).

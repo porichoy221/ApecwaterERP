@@ -2,10 +2,12 @@
 show the result. Lists go through `visible_to(user)`."""
 
 from django.contrib import messages
-from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum, Value
+from django.core.exceptions import PermissionDenied
+from django.db.models import DecimalField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
+from django.views import View
 from django.views.generic import DetailView, FormView, ListView
 
 from accounts.models import User
@@ -14,19 +16,32 @@ from branches.models import Branch
 from customers.models import Customer
 from inventory import services as inventory_services
 from . import services
-from .forms import PaymentLineFormSet, ReceivePaymentForm, SaleForm, SaleLineFormSet
-from .models import CustomerLedgerEntry, CustomerPayment, Sale
+from .forms import (
+    PaymentLineFormSet, ReceivePaymentForm, RejectReturnForm, ReturnForm, ReturnLineFormSet, SaleForm,
+    SaleLineFormSet,
+)
+from .models import CustomerLedgerEntry, CustomerPayment, PaymentAllocation, Sale, SaleReturn
 
 ALL_ROLES = tuple(User.Role.values)
 ERRORS = (services.SaleError, inventory_services.StockError)
 MONEY_FIELD = DecimalField(max_digits=12, decimal_places=2)
 
 
+def _sum_per_sale(model, field, **filters):
+    """A subquery: the sum of `field` of `model` rows of each sale (0 if none).
+    Subqueries, not joins, so the two sums cannot multiply each other."""
+    rows = (model.objects.filter(sale=OuterRef('pk'), **filters).order_by()
+            .values('sale').annotate(s=Sum(field)).values('s'))
+    return Coalesce(Subquery(rows, output_field=MONEY_FIELD), Value(0), output_field=MONEY_FIELD)
+
+
 def with_paid(queryset):
-    """Add `paid` and `due` to each sale (so templates do no arithmetic)."""
+    """Add `paid`, `returned` and `due` to each sale (so templates do no
+    arithmetic). due = total - paid - returned (D-25)."""
     return queryset.annotate(
-        paid=Coalesce(Sum('allocations__amount'), Value(0), output_field=MONEY_FIELD),
-    ).annotate(due=ExpressionWrapper(F('total') - F('paid'), output_field=MONEY_FIELD))
+        paid=_sum_per_sale(PaymentAllocation, 'amount'),
+        returned=_sum_per_sale(SaleReturn, 'applied_to_invoice', status=SaleReturn.Status.APPROVED),
+    ).annotate(due=ExpressionWrapper(F('total') - F('paid') - F('returned'), output_field=MONEY_FIELD))
 
 
 class SaleListView(RoleRequiredMixin, ListView):
@@ -61,7 +76,11 @@ class SaleDetailView(RoleRequiredMixin, DetailView):
         ctx['payments'] = sale.payments.all()
         ctx['allocations'] = sale.allocations.select_related('payment')
         ctx['paid'] = services.amount_paid(sale)
-        ctx['due'] = sale.total - ctx['paid']
+        ctx['returned'] = services.amount_returned(sale)
+        ctx['due'] = services.amount_due(sale)
+        ctx['returns'] = sale.returns.select_related('branch').prefetch_related('items__sale_item__product')
+        user = self.request.user
+        ctx['can_return'] = user.can_sell and user.can_work_at_branch(sale.branch)
         return ctx
 
 
@@ -109,7 +128,8 @@ class PaymentReceiptView(RoleRequiredMixin, DetailView):
 
     def get_queryset(self):
         return CustomerPayment.objects.visible_to(self.request.user).filter(
-            sale__isnull=True, customer__isnull=False).select_related('branch', 'customer', 'received_by')
+            sale__isnull=True, sale_return__isnull=True, customer__isnull=False).select_related(
+            'branch', 'customer', 'received_by')
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -180,7 +200,7 @@ class CustomerAccountView(RoleRequiredMixin, DetailView):
         sales = with_paid(Sale.objects.visible_to(user).filter(customer=customer).select_related('branch'))
         ctx['sales'] = sales.order_by('-created_at', '-pk')[:100]
         ctx['entries'] = CustomerLedgerEntry.objects.visible_to(user).filter(customer=customer).select_related(
-            'branch', 'sale', 'payment', 'created_by')[:200]
+            'branch', 'sale', 'payment', 'created_by', 'sale_return__branch')[:200]
         return ctx
 
 
@@ -218,3 +238,151 @@ class ReceivePaymentView(RoleRequiredMixin, FormView):
         messages.success(self.request, f'Payment of {d["amount"]} saved. At {d["branch"]}: {state}. '
                                        'Print the receipt from the ledger below.')
         return redirect('sales_customer_account', pk=self.customer.pk)
+
+
+# --- Returns and exchanges (Stage 7, D-25) --------------------------------------
+
+class ReturnCreateView(RoleRequiredMixin, FormView):
+    """Return items of one invoice, at the invoice's own branch."""
+
+    allowed_roles = User.SALES_ROLES
+    template_name = 'sales/return_form.html'
+    form_class = ReturnForm
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            self.sale = get_object_or_404(Sale.objects.visible_to(request.user), pk=kwargs['pk'])
+            if not request.user.can_work_at_branch(self.sale.branch):
+                raise PermissionDenied('Returns are taken only at the branch of the sale.')
+            self.items = list(self.sale.items.select_related('product'))
+            for item in self.items:
+                item.returnable = item.quantity - services.quantity_returned(item)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['sale'] = self.sale
+        lines = kwargs.get('lines') or ReturnLineFormSet(self.request.POST or None, prefix='lines',
+                                                         initial=[{} for _ in self.items])
+        ctx['rows'] = list(zip(self.items, lines))
+        ctx['lines'] = lines
+        ctx['needs_approval'] = not self.request.user.can_reverse
+        return ctx
+
+    def post(self, request, *args, **kwargs):
+        form = self.get_form()
+        lines = ReturnLineFormSet(request.POST, prefix='lines', initial=[{} for _ in self.items])
+        if form.is_valid() and lines.is_valid():
+            d = form.cleaned_data
+            chosen = [f.as_line(item) for item, f in zip(self.items, lines)]
+            try:
+                ret = services.create_return(
+                    user=request.user, sale=self.sale, lines=[line for line in chosen if line],
+                    settlement=d['settlement'], refund_method=d['refund_method'],
+                    customer=d['customer_phone'], note=d['note'])
+            except ERRORS as error:
+                form.add_error(None, str(error))
+            else:
+                if ret.is_pending:
+                    messages.success(request, f'Return {ret.number} saved. It waits for an Owner or Manager '
+                                              'to approve it; stock and money change only then.')
+                else:
+                    messages.success(request, f'Return {ret.number} approved. {return_summary(ret)}')
+                return redirect('sales_return_detail', pk=ret.pk)
+        return self.render_to_response(self.get_context_data(form=form, lines=lines))
+
+
+def return_summary(ret):
+    """One sentence on where the money of an approved return went."""
+    parts = []
+    if ret.applied_to_invoice:
+        parts.append(f'{ret.applied_to_invoice} taken off the due of {ret.sale.invoice_no}')
+    if ret.refunded:
+        parts.append(f'give back {ret.refunded} by {ret.get_refund_method_display()}')
+    if ret.credited:
+        parts.append(f'{ret.credited} kept as credit for {ret.customer}')
+    if not parts:
+        return 'Nothing to pay back (value 0).'
+    text = '; '.join(parts) + '.'
+    return text[0].upper() + text[1:]
+
+
+class ReturnListView(RoleRequiredMixin, ListView):
+    allowed_roles = ALL_ROLES
+    template_name = 'sales/return_list.html'
+    context_object_name = 'returns'
+    paginate_by = 50
+
+    def get_queryset(self):
+        qs = SaleReturn.objects.visible_to(self.request.user).select_related(
+            'branch', 'sale', 'customer', 'requested_by')
+        status = self.request.GET.get('status', '')
+        if status in SaleReturn.Status.values:
+            qs = qs.filter(status=status)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['statuses'] = SaleReturn.Status.choices
+        ctx['status'] = self.request.GET.get('status', '')
+        return ctx
+
+
+class ReturnDetailView(RoleRequiredMixin, DetailView):
+    allowed_roles = ALL_ROLES
+    template_name = 'sales/return_detail.html'
+    context_object_name = 'ret'
+
+    def get_queryset(self):
+        return SaleReturn.objects.visible_to(self.request.user).select_related(
+            'branch', 'sale', 'customer', 'requested_by', 'decided_by')
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ret, user = self.object, self.request.user
+        ctx['items'] = ret.items.select_related('sale_item__product')
+        ctx['can_decide'] = ret.is_pending and user.can_reverse and user.can_work_at_branch(ret.branch)
+        ctx['reject_form'] = kwargs.get('reject_form') or RejectReturnForm()
+        ctx['summary'] = return_summary(ret) if ret.status == SaleReturn.Status.APPROVED else ''
+        return ctx
+
+
+class ReturnDecideView(RoleRequiredMixin, View):
+    """POST only: approve, or reject with a reason."""
+
+    allowed_roles = User.REVERSAL_ROLES
+
+    def post(self, request, pk, action):
+        ret = get_object_or_404(SaleReturn.objects.visible_to(request.user), pk=pk)
+        try:
+            if action == 'approve':
+                services.approve_return(user=request.user, sale_return=ret)
+                ret.refresh_from_db()
+                messages.success(request, f'Return {ret.number} approved. {return_summary(ret)}')
+            elif action == 'reject':
+                form = RejectReturnForm(request.POST)
+                if not form.is_valid():
+                    messages.error(request, 'A reason is required to reject a return.')
+                    return redirect('sales_return_detail', pk=ret.pk)
+                services.reject_return(user=request.user, sale_return=ret, reason=form.cleaned_data['reason'])
+                messages.success(request, f'Return {ret.number} rejected. Nothing changed.')
+            else:
+                raise Http404('Unknown action.')
+        except ERRORS as error:
+            messages.error(request, str(error))
+        return redirect('sales_return_detail', pk=ret.pk)
+
+
+class ReturnReceiptView(ReturnDetailView):
+    """Printable return receipt, customer or office copy; only for an
+    approved return. Prints only when the user clicks Print (D-24)."""
+
+    template_name = 'sales/return_receipt.html'
+
+    def get_queryset(self):
+        return super().get_queryset().filter(status=SaleReturn.Status.APPROVED)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(receipt_copy(self.kwargs['copy']))
+        return ctx

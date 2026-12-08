@@ -37,7 +37,7 @@
 </div>
 <div class="panel">
   <h2 class="mb-3 text-lg font-semibold">Ledger</h2>
-  <p class="mb-3 text-sm text-slate-600">Sales add to what the customer owes; payments subtract. Lines are never edited.</p>
+  <p class="mb-3 text-sm text-slate-600">Sales add to what the customer owes; payments, returns and return credits subtract. Lines are never edited.</p>
   <div class="overflow-x-auto">
   <table class="data-table">
     <thead><tr><th>When</th><th>Branch</th><th>Type</th><th>Record</th><th class="num">Amount</th><th>By</th></tr></thead>
@@ -45,8 +45,8 @@
     {% for e in entries %}
       <tr><td class="whitespace-nowrap">{{ e.created_at|date:"d M Y H:i" }}</td><td>{{ e.branch }}</td>
           <td><span class="tag">{{ e.get_entry_type_display }}</span></td>
-          <td>{% if e.sale %}<a class="font-mono" href="{% url 'sales_detail' e.sale_id %}">{{ e.sale.invoice_no }}</a>{% else %}{{ e.payment.get_method_display }}{% if e.payment.note %}: {{ e.payment.note }}{% endif %}
-            {% if e.payment and not e.payment.sale_id %}<span class="ml-2 whitespace-nowrap text-xs"><a href="{% url 'sales_payment_receipt' e.payment_id 'customer' %}" target="_blank">Print receipt</a> &middot; <a href="{% url 'sales_payment_receipt' e.payment_id 'office' %}" target="_blank">Office copy</a></span>{% endif %}{% endif %}</td>
+          <td>{% if e.sale %}<a class="font-mono" href="{% url 'sales_detail' e.sale_id %}">{{ e.sale.invoice_no }}</a>{% elif e.sale_return %}<a class="font-mono" href="{% url 'sales_return_detail' e.sale_return_id %}">{{ e.sale_return.number }}</a>{% else %}{{ e.payment.get_method_display }}{% if e.payment.note %}: {{ e.payment.note }}{% endif %}
+            {% if e.payment and not e.payment.sale_id and not e.payment.sale_return_id %}<span class="ml-2 whitespace-nowrap text-xs"><a href="{% url 'sales_payment_receipt' e.payment_id 'customer' %}" target="_blank">Print receipt</a> &middot; <a href="{% url 'sales_payment_receipt' e.payment_id 'office' %}" target="_blank">Office copy</a></span>{% endif %}{% endif %}</td>
           <td class="num font-semibold {% if e.amount < 0 %}text-emerald-700{% else %}text-red-700{% endif %}">{% if e.amount > 0 %}+{% endif %}{{ e.amount }}</td>
           <td>{{ e.created_by }}</td></tr>
     {% empty %}<tr><td colspan="6">Nothing yet.</td></tr>{% endfor %}
