@@ -2,6 +2,13 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Add customers and suppliers while selling and buying (owner request, D-31)
+- **Sale page:** customer phone, name and email (optional). A new phone adds the customer when the sale is saved. It shows "Existing customer" or "New customer" while you type.
+- **Purchase page:** choose a supplier or type a new one (name, phone, email). It is added when the purchase is saved.
+- A failed sale or purchase adds nothing. New customers and suppliers are audited.
+- **Migrations:** `customers/0002_email`, `purchasing/0002_email` (optional email on customers and suppliers, also on their edit forms).
+- 9 new tests (295 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - New look, dashboard, search and Print buttons (owner request, D-30)
 - **New layout from the owner's UI reference:** sidebar with icons (collapsible, phone drawer), top bar with search, branch label and user menu. Also: Inter font, cards, status chips with icons, and tables with a hover row. Files: `templates/base.html`, `tailwind/input.css`, `static/js/shell.js`, `static/icons/`, `static/fonts/`.
 - **Dashboard:** KPI cards for today's sales, money received, customer dues and transfers to receive, plus recent sales with Paid/Partial/Due chips.

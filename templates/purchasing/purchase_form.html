@@ -6,10 +6,18 @@
   <h1 class="page-title">New purchase</h1>
   <p class="mb-4 text-sm text-slate-600">Saving adds the goods to the branch stock and the total to what the company owes the supplier. A saved purchase cannot be edited; a Manager or the Owner can reverse it with a reason.</p>
   {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
+  <fieldset class="mb-4 rounded-card border border-line p-4">
+    <legend class="px-1 text-sm font-semibold">Supplier</legend>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="sm:col-span-2">{{ form.supplier.label_tag }}{{ form.supplier }}<p class="help">{{ form.supplier.help_text }}</p>{{ form.supplier.errors }}</div>
+      <div>{{ form.new_supplier_name.label_tag }}{{ form.new_supplier_name }}<p class="help">{{ form.new_supplier_name.help_text }}</p>{{ form.new_supplier_name.errors }}</div>
+      <div class="grid grid-cols-2 gap-4"><div>{{ form.new_supplier_phone.label_tag }}{{ form.new_supplier_phone }}</div><div>{{ form.new_supplier_email.label_tag }}{{ form.new_supplier_email }}{{ form.new_supplier_email.errors }}</div></div>
+    </div>
+  </fieldset>
   <div class="grid gap-4 sm:grid-cols-2">
-    {% for field in form %}
+    {% for field in form %}{% if field.name not in form.SUPPLIER_FIELDS %}
       <div>{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>
-    {% endfor %}
+    {% endif %}{% endfor %}
   </div>
 </div>
 <div class="panel">

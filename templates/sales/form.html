@@ -8,8 +8,16 @@
   {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
   <div class="grid gap-4 sm:grid-cols-2">
     <div>{{ form.branch.label_tag }}{{ form.branch }}{{ form.branch.errors }}</div>
-    <div>{{ form.customer_phone.label_tag }}{{ form.customer_phone }}<p class="help">{{ form.customer_phone.help_text }} <a href="{% url 'customers_create' %}">New customer</a></p>{{ form.customer_phone.errors }}</div>
   </div>
+  <fieldset class="mt-4 rounded-card border border-line p-4" data-customer-lookup="{% url 'customers_lookup' %}">
+    <legend class="px-1 text-sm font-semibold">Customer</legend>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div>{{ form.customer_phone.label_tag }}{{ form.customer_phone }}{{ form.customer_phone.errors }}</div>
+      <div>{{ form.customer_name.label_tag }}{{ form.customer_name }}{{ form.customer_name.errors }}</div>
+      <div>{{ form.customer_email.label_tag }}{{ form.customer_email }}{{ form.customer_email.errors }}</div>
+    </div>
+    <p class="help mt-2" data-customer-status aria-live="polite">{{ form.customer_phone.help_text }} A phone that is not in the list adds a new customer when you click "Save sale".</p>
+  </fieldset>
 </div>
 <div class="panel">
   <h2 class="mb-1 text-lg font-semibold">Items</h2>
@@ -47,4 +55,33 @@
   </div>
 </div>
 </form>
+<script>
+/* While typing the phone: show whether it is a known customer and fill the name. */
+(function () {
+  var box = document.querySelector('[data-customer-lookup]');
+  if (!box) return;
+  var phone = document.getElementById('id_customer_phone'), name = document.getElementById('id_customer_name'),
+      email = document.getElementById('id_customer_email'), status = box.querySelector('[data-customer-status]');
+  var timer, filled = false;
+  function check() {
+    var value = phone.value.replace(/[^0-9+]/g, '');
+    if (value.length < 6) { status.textContent = 'Leave phone and name empty for a walk-in sale (must be paid in full).'; return; }
+    fetch(box.dataset.customerLookup + '?phone=' + encodeURIComponent(value), {headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.json(); })
+      .then(function (c) {
+        if (c.found) {
+          name.value = c.name; email.value = c.email || ''; filled = true;
+          name.readOnly = email.readOnly = true;
+          status.innerHTML = '<span class="chip chip-success">Existing customer</span> ' + (c.active ? '' : 'This customer is marked inactive.');
+        } else {
+          if (filled) { name.value = ''; email.value = ''; filled = false; }
+          name.readOnly = email.readOnly = false;
+          status.innerHTML = '<span class="chip chip-info">New customer</span> Type the name; the customer is added when you click "Save sale".';
+        }
+      }).catch(function () {});
+  }
+  phone.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(check, 300); });
+  if (phone.value) check();
+})();
+</script>
 {% endblock %}

@@ -5,6 +5,8 @@ from decimal import Decimal as D
 from django.test import TestCase
 from django.urls import reverse
 
+from audit.models import AuditLog
+
 from customers.models import Customer
 from inventory.models import Stock
 from sales import services
@@ -70,10 +72,49 @@ class PageTests(TestCase):
         self.assertEqual(Stock.objects.get(branch=self.hb, product=self.pipe).quantity, D('498.5'))
         self.assertContains(self.client.get(r['Location']), 'Free')
 
-    def test_unknown_phone_shows_error(self):
+    def test_unknown_phone_without_name_shows_error(self):
         self.client.force_login(self.sales_hb)
         r = self.client.post(reverse('sales_create'), self.sale_data(customer_phone='01999999999'))
-        self.assertContains(r, 'Add the customer first')
+        self.assertContains(r, 'Type the name to add the customer')
+        self.assertFalse(Customer.objects.filter(phone='01999999999').exists())
+
+    def test_new_customer_added_with_the_sale(self):
+        # Owner request 2026-12-08 (D-31): name + optional email, added on "Save sale".
+        self.client.force_login(self.sales_hb)
+        r = self.client.post(reverse('sales_create'), self.sale_data(
+            customer_phone='01999-999999', customer_name='Karim', customer_email='karim@example.com'))
+        sale = Sale.objects.latest('pk')
+        self.assertRedirects(r, reverse('sales_detail', args=[sale.pk]))
+        new = Customer.objects.get(phone='01999999999')
+        self.assertEqual((new.name, new.email, sale.customer), ('Karim', 'karim@example.com', new))
+        self.assertEqual(services.amount_due(sale), D('150.00'))     # due on the new customer's account
+        self.assertTrue(AuditLog.objects.filter(action='customer.create', object_id=str(new.pk)).exists())
+
+    def test_existing_phone_keeps_existing_customer(self):
+        self.client.force_login(self.sales_hb)
+        self.client.post(reverse('sales_create'), self.sale_data(customer_name='Other name'))
+        self.customer.refresh_from_db()
+        self.assertEqual(Sale.objects.latest('pk').customer, self.customer)
+        self.assertNotEqual(self.customer.name, 'Other name')
+        self.assertEqual(Customer.objects.count(), 1)
+
+    def test_failed_sale_adds_no_customer(self):
+        self.client.force_login(self.sales_hb)
+        r = self.client.post(reverse('sales_create'), self.sale_data(
+            customer_phone='01888888888', customer_name='Nobody', **{'lines-0-unit_price': '150'}))
+        self.assertContains(r, 'below the minimum price')
+        self.assertFalse(Customer.objects.filter(phone='01888888888').exists())
+
+    def test_name_without_phone_shows_error(self):
+        self.client.force_login(self.sales_hb)
+        r = self.client.post(reverse('sales_create'), self.sale_data(customer_phone='', customer_name='Karim'))
+        self.assertContains(r, 'Type the phone number too')
+
+    def test_customer_lookup(self):
+        self.client.force_login(self.sales_hb)
+        found = self.client.get(reverse('customers_lookup'), {'phone': '01711-000000'}).json()
+        self.assertEqual((found['found'], found['name']), (True, self.customer.name))
+        self.assertEqual(self.client.get(reverse('customers_lookup'), {'phone': '0100'}).json(), {'found': False})
 
     def test_below_minimum_price_shows_error(self):
         self.client.force_login(self.sales_hb)

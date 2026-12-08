@@ -5,6 +5,7 @@ from django import forms
 from branches.models import Branch
 from common.choices import PaymentMethod
 from customers.models import Customer, normalize_phone
+from customers.services import find_or_create_customer
 from inventory.models import Product
 from .models import SaleReturn, SaleReturnItem
 from .services import AMOUNT, PERCENT, Discount, Line, ReturnLine
@@ -24,7 +25,11 @@ class SaleForm(forms.Form):
     branch = forms.ModelChoiceField(queryset=Branch.objects.none())
     customer_phone = forms.CharField(
         label='Customer phone', required=False, max_length=20,
-        help_text="Leave empty for a walk-in sale (must be paid in full).")
+        help_text="Leave phone and name empty for a walk-in sale (must be paid in full).",
+        widget=forms.TextInput(attrs={'inputmode': 'tel', 'autocomplete': 'off'}))
+    customer_name = forms.CharField(label='Customer name', required=False, max_length=150,
+                                    help_text="Needed for a new customer; added when the sale is saved.")
+    customer_email = forms.EmailField(label='Email (optional)', required=False)
     invoice_discount_kind = forms.ChoiceField(label='Invoice discount', choices=DISCOUNT_KINDS, required=False)
     invoice_discount_value = forms.DecimalField(label='Invoice discount value', min_value=Decimal('0'),
                                                 required=False, **MONEY)
@@ -35,12 +40,26 @@ class SaleForm(forms.Form):
         limit_branches(self.fields['branch'], user)
 
     def clean_customer_phone(self):
-        phone = normalize_phone(self.cleaned_data['customer_phone'])
+        return normalize_phone(self.cleaned_data['customer_phone'])
+
+    def clean(self):
+        cleaned = super().clean()
+        phone, name = cleaned.get('customer_phone'), (cleaned.get('customer_name') or '').strip()
+        if not phone and (name or cleaned.get('customer_email')):
+            self.add_error('customer_phone', 'Type the phone number too, so the customer can be found next time.')
+        elif phone and not Customer.objects.filter(phone=phone).exists() and not name:
+            self.add_error('customer_name', 'This phone is not in the customer list. Type the name to add the customer.')
+        return cleaned
+
+    def customer(self, user):
+        """The customer of this sale: None (walk-in), the existing one for
+        the phone, or a new one (added now; call inside the sale's transaction)."""
+        phone = self.cleaned_data.get('customer_phone')
         if not phone:
             return None
-        customer = Customer.objects.filter(phone=phone).first()
-        if customer is None:
-            raise forms.ValidationError('No customer with this phone. Add the customer first.')
+        customer, self.customer_created = find_or_create_customer(
+            user=user, phone=phone, name=self.cleaned_data.get('customer_name'),
+            email=self.cleaned_data.get('customer_email'))
         return customer
 
     def invoice_discount(self):

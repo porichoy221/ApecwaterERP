@@ -166,6 +166,15 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | "Print all" lists every row; Print button on reports, expenses, audit, customer page, returns | owner request |
 | Chip tones, money format, icon names cannot point outside `static/icons/` | UI helpers |
 
+## New customers and suppliers from sales and purchases (IMPLEMENTED, D-31)
+| Test | Protects |
+|---|---|
+| New phone + name adds the customer with the sale (audited); due goes to the new customer | owner request |
+| Existing phone keeps the existing customer unchanged; a name without a phone or a new phone without a name is refused | one customer per phone |
+| A failed sale or purchase adds no customer or supplier | one transaction |
+| New supplier typed on the purchase; the same name in other capitals reuses it; supplier needed, not both | owner request |
+| Phone lookup answers found or not found | sale page |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

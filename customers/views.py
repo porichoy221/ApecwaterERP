@@ -3,11 +3,14 @@ customer account page in the `sales` app (balances come from sales)."""
 
 from django.db.models import Q
 from django.urls import reverse
+from django.http import JsonResponse
+from django.views import View
 from django.views.generic import CreateView, ListView, UpdateView
 
 from accounts.models import User
 from accounts.permissions import RoleRequiredMixin
 from .forms import CustomerForm
+from .services import find_customer
 from .models import Customer, normalize_phone
 
 ALL_ROLES = tuple(User.Role.values)
@@ -50,3 +53,20 @@ class CustomerCreateView(CustomerFormMixin, CreateView):
 
 class CustomerUpdateView(CustomerFormMixin, UpdateView):
     extra_context = {'title': 'Edit customer'}
+
+
+class CustomerLookupView(RoleRequiredMixin, View):
+    """Used by the sale page while typing a phone: is it a known customer?
+
+    Answers JSON {"found": true, "name": ..., "email": ...} or {"found": false}.
+    The customer list is open to every role, so this shows nothing new.
+    """
+
+    allowed_roles = ALL_ROLES
+
+    def get(self, request):
+        customer = find_customer(request.GET.get('phone', ''))
+        if customer is None:
+            return JsonResponse({'found': False})
+        return JsonResponse({'found': True, 'name': customer.name, 'email': customer.email,
+                             'active': customer.is_active})

@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from branches.models import Branch
 from inventory.models import Product
+from .services import find_or_create_supplier
 from .models import PaymentMethod, Supplier
 
 MONEY = dict(max_digits=12, decimal_places=2)
@@ -13,7 +14,7 @@ MONEY = dict(max_digits=12, decimal_places=2)
 class SupplierForm(forms.ModelForm):
     class Meta:
         model = Supplier
-        fields = ['name', 'phone', 'address', 'is_active']
+        fields = ['name', 'phone', 'email', 'address', 'is_active']
         widgets = {'address': forms.Textarea(attrs={'rows': 2})}
 
 
@@ -29,7 +30,12 @@ class BranchChoiceMixin:
 
 class PurchaseForm(BranchChoiceMixin, forms.Form):
     branch = forms.ModelChoiceField(queryset=Branch.objects.none(), help_text="Branch that received the goods.")
-    supplier = forms.ModelChoiceField(queryset=Supplier.objects.filter(is_active=True))
+    supplier = forms.ModelChoiceField(queryset=Supplier.objects.filter(is_active=True), required=False,
+                                      help_text="Choose a supplier from the list, or type a new one below.")
+    new_supplier_name = forms.CharField(label='New supplier name', max_length=150, required=False,
+                                        help_text="Added to the supplier list when you click \"Save purchase\".")
+    new_supplier_phone = forms.CharField(label='Phone', max_length=30, required=False)
+    new_supplier_email = forms.EmailField(label='Email (optional)', required=False)
     bill_no = forms.CharField(label='Supplier bill no.', max_length=50, required=False)
     purchase_date = forms.DateField(initial=timezone.localdate, widget=forms.DateInput(attrs={'type': 'date'}))
     paid_amount = forms.DecimalField(label='Paid now', min_value=Decimal('0'), required=False, **MONEY,
@@ -41,11 +47,29 @@ class PurchaseForm(BranchChoiceMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.limit_branches(user)
 
+    SUPPLIER_FIELDS = ('supplier', 'new_supplier_name', 'new_supplier_phone', 'new_supplier_email')
+
     def clean(self):
         cleaned = super().clean()
+        name = (cleaned.get('new_supplier_name') or '').strip()
+        if cleaned.get('supplier') and name:
+            self.add_error('new_supplier_name', 'Choose a supplier from the list or type a new one, not both.')
+        elif not cleaned.get('supplier') and not name and 'supplier' not in self.errors:
+            self.add_error('supplier', 'Choose a supplier, or type the name of a new one.')
         if cleaned.get('paid_amount') and not cleaned.get('payment_method'):
             self.add_error('payment_method', 'Choose how the payment was made.')
         return cleaned
+
+
+    def get_supplier(self, user):
+        """The chosen supplier, or the typed one (found by name or added now;
+        call inside the purchase's transaction)."""
+        d = self.cleaned_data
+        if d.get('supplier'):
+            return d['supplier']
+        supplier, self.supplier_created = find_or_create_supplier(
+            user=user, name=d['new_supplier_name'], phone=d['new_supplier_phone'], email=d['new_supplier_email'])
+        return supplier
 
 
 class PurchaseItemForm(forms.Form):

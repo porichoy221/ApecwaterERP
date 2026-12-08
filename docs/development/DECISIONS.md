@@ -177,3 +177,10 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 - **Search** (`/search/`): invoices (only from branches the user can see; an exact invoice number opens it), customers, products.
 - **Printing:** a Print button on reports, sales, returns, expenses, the customer page (with a printer link per invoice) and the audit log. The printout hides the menu, buttons and filters and adds "Printed <date> by <user>"; reports also print the branch and dates used. "Print all N" opens a long list with every row (`?print=1`, `common/printing.PrintAllMixin`) and starts printing.
 
+## D-31 New customers and suppliers are added from the sale and purchase pages
+**Decision (owner request 2026-12-08):**
+- **Sale page:** phone, name and an optional email. A phone that is already a customer uses that customer: the typed name and email do not change it, so edit the customer for that. A new phone needs a name, and the customer is added when "Save sale" is clicked. While typing, the page looks the phone up (`/customers/lookup/`) and shows "Existing customer" or "New customer". Phone and name empty means a walk-in. A name without a phone is refused, because the phone is how a customer is found (one customer per phone, D-12).
+- **Purchase page:** choose a supplier from the list, or type a new name with an optional phone and email. A typed name that already exists (any capitals) uses that supplier. An inactive one is refused.
+- **Safe:** the new customer or supplier is added in the same transaction as the sale or purchase, so if saving fails, nothing new is kept. Each one is written to the audit log (`customer.create`, `supplier.create`). Customers and suppliers have a new optional `email` field (migrations `customers/0002`, `purchasing/0002`).
+- **Who:** anyone who may sell may add a customer this way, as on the customer page (PAYMENT_ROLES). Anyone who may purchase may add a supplier.
+
