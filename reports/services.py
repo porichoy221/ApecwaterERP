@@ -17,7 +17,9 @@ from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import TruncDay, TruncMonth, TruncYear
 
 from expenses.models import Expense
-from sales.models import RETURN_CREDIT, CustomerPayment, Sale, SaleItem, SaleReturn, SaleReturnItem
+from sales.models import (
+    RETURN_CREDIT, CustomerPayment, CustomerPaymentReversal, Sale, SaleItem, SaleReturn, SaleReturnItem,
+)
 
 ZERO = Decimal('0.00')
 MONEY = DecimalField(max_digits=14, decimal_places=2)
@@ -71,16 +73,21 @@ def sales_report(*, branches, start, end, group='day', salesman=None):
 
 
 def money_received(*, branches, start, end, salesman=None):
-    """Money received from customers by method, and refunds by method.
-    Return credits are not money and are left out."""
+    """Money received from customers by method (less payments reversed in
+    the period), and refunds by method. Return credits are not money."""
     payments = CustomerPayment.objects.filter(branch__in=branches, created_at__date__range=(start, end)).exclude(
         method=RETURN_CREDIT)
     refunds = SaleReturn.objects.filter(branch__in=branches, status=SaleReturn.Status.APPROVED,
                                         decided_at__date__range=(start, end), refunded__gt=0)
+    reversals = CustomerPaymentReversal.objects.filter(payment__branch__in=branches,
+                                                       created_at__date__range=(start, end))
     if salesman is not None:
         payments = payments.filter(received_by=salesman)
         refunds = refunds.filter(sale__salesman=salesman)
+        reversals = reversals.filter(payment__received_by=salesman)
     received = dict(payments.values_list('method').annotate(s=Sum('amount')).order_by())
+    for method, amount in reversals.values_list('payment__method').annotate(s=Sum('payment__amount')).order_by():
+        received[method] = received.get(method, ZERO) - amount
     refunded = dict(refunds.values_list('refund_method').annotate(s=Sum('refunded')).order_by())
     labels = dict(CustomerPayment._meta.get_field('method').choices)
     rows = [{'method': labels[m], 'received': received.get(m, ZERO), 'refunded': refunded.get(m, ZERO),

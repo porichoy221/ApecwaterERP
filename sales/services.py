@@ -15,14 +15,15 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from audit.services import record as audit
 from common.choices import PaymentMethod
 from customers.models import Customer
 from inventory import services as inventory_services
 from inventory.models import StockMovement
 from purchasing.models import PurchaseItem
 from .models import (
-    RETURN_CREDIT, CustomerLedgerEntry, CustomerPayment, InvoiceCounter, PaymentAllocation, Sale, SaleItem,
-    SaleReturn, SaleReturnItem,
+    RETURN_CREDIT, CustomerLedgerEntry, CustomerPayment, CustomerPaymentReversal, InvoiceCounter, PaymentAllocation,
+    Sale, SaleItem, SaleReturn, SaleReturnItem,
 )
 
 ZERO = Decimal('0.00')
@@ -104,7 +105,9 @@ def customer_balance(customer, branch):
 
 
 def amount_paid(sale):
-    return sale.allocations.aggregate(s=Sum('amount'))['s'] or ZERO
+    """Allocations of payments that were not reversed (Stage 10)."""
+    return (sale.allocations.filter(payment__reversal__isnull=True)
+            .aggregate(s=Sum('amount'))['s'] or ZERO)
 
 
 def amount_returned(sale):
@@ -140,7 +143,10 @@ def item_net_values(sale):
 
 
 def unallocated(payment):
-    """The part of a payment not yet used for any invoice (= advance)."""
+    """The part of a payment not yet used for any invoice (= advance).
+    A reversed payment has nothing left."""
+    if CustomerPaymentReversal.objects.filter(payment_id=payment.pk).exists():
+        return ZERO
     used = payment.allocations.aggregate(s=Sum('amount'))['s'] or ZERO
     return payment.amount - used
 
@@ -324,6 +330,9 @@ def create_sale(*, user, branch, customer, lines, invoice_discount=None, payment
                 PaymentAllocation.objects.create(payment=payment, sale=sale, amount=used)
             if customer is not None and amount - used > 0:
                 _allocate_oldest_first(payment, amount - used)  # old dues, then advance
+        audit(user=user, action='sale.created', obj=sale, description=sale.invoice_no,
+              details={'customer': customer, 'total': total, 'paid': paid,
+                       'free_items': [p['product'].code for p in priced if p['is_free']]})
     return sale
 
 
@@ -345,6 +354,8 @@ def receive_payment(*, user, branch, customer, amount, method, note=''):
         payment = _record_payment(user=user, branch=branch, customer=customer,
                                   amount=amount, method=method, note=note)
         _allocate_oldest_first(payment, amount)
+        audit(user=user, action='payment.received', obj=payment, details={'customer': customer, 'amount': amount,
+                                                                          'method': method})
     return payment
 
 
@@ -392,7 +403,7 @@ def return_credit(sale_item, quantity, net_value):
     return (net_value * quantity / sale_item.quantity).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def create_return(*, user, sale, lines, settlement, refund_method='', customer=None, note=''):
+def create_return(*, user, sale, lines, settlement, refund_method='', customer=None, note='', is_reversal=False):
     """Enter a return for `sale` at the sale's own branch (owner, 2026-12-08).
 
     `lines`: list of `ReturnLine`. `settlement`: SaleReturn.Settlement.
@@ -442,10 +453,14 @@ def create_return(*, user, sale, lines, settlement, refund_method='', customer=N
 
         sale_return = SaleReturn.objects.create(
             branch=branch, sale=sale, customer=customer, settlement=settlement, refund_method=refund_method,
-            note=note.strip(), credit_total=sum((p[3] for p in priced), ZERO), requested_by=user)
+            note=note.strip(), credit_total=sum((p[3] for p in priced), ZERO), requested_by=user,
+            is_reversal=is_reversal)
         for item, quantity, condition, credit in priced:
             SaleReturnItem.objects.create(sale_return=sale_return, sale_item=item, quantity=quantity,
                                           condition=condition, credit=credit)
+        audit(user=user, action='return.created', obj=sale_return, description=sale_return.number,
+              reason=note.strip(), details={'sale': sale.invoice_no, 'value': sale_return.credit_total,
+                                            'settlement': settlement})
         if user.can_reverse:
             _approve(sale_return, user)
     return sale_return
@@ -470,6 +485,7 @@ def reject_return(*, user, sale_return, reason):
         locked.status = SaleReturn.Status.REJECTED
         locked.decided_by, locked.decided_at, locked.rejection_reason = user, timezone.now(), reason
         locked.save(update_fields=['status', 'decided_by', 'decided_at', 'rejection_reason'])
+        audit(user=user, action='return.rejected', obj=locked, description=locked.number, reason=reason)
     sale_return.refresh_from_db()
     return sale_return
 
@@ -511,6 +527,8 @@ def _approve(sale_return, user):
     ret.status = SaleReturn.Status.APPROVED
     ret.decided_by, ret.decided_at = user, timezone.now()
     ret.save(update_fields=['applied_to_invoice', 'refunded', 'credited', 'status', 'decided_by', 'decided_at'])
+    audit(user=user, action='return.approved', obj=ret, description=ret.number,
+          details={'applied_to_invoice': ret.applied_to_invoice, 'refunded': ret.refunded, 'credited': ret.credited})
     if ret.credited > 0:
         payment = _record_payment(user=user, branch=ret.branch, customer=ret.customer, amount=ret.credited,
                                   method=RETURN_CREDIT, sale_return=ret,
@@ -518,3 +536,55 @@ def _approve(sale_return, user):
         _allocate_oldest_first(payment, ret.credited)   # other dues first, then advance
     sale_return.refresh_from_db()
     return ret
+
+
+# --- Reversals (Stage 10) -------------------------------------------------------
+
+def reverse_sale(*, user, sale, reason, settlement, refund_method='', customer=None):
+    """Cancel a whole sale entered by mistake (Owner or Manager of the
+    branch, reason required). Built as a full return of everything not yet
+    returned, all back to stock, approved at once: the money first lowers
+    the invoice's due, the rest is refunded or kept as credit (D-28)."""
+    check_can_approve_return(user, sale.branch)
+    reason = (reason or '').strip()
+    if not reason:
+        raise SaleError('A reason is required.')
+    if sale.returns.filter(status=SaleReturn.Status.PENDING).exists():
+        raise SaleError('A return of this sale is waiting for approval. Approve or reject it first.')
+    lines = []
+    for item in sale.items.select_related('product'):
+        left = item.quantity - quantity_returned(item)
+        if left > 0:
+            lines.append(ReturnLine(item, left, SaleReturnItem.Condition.RESTOCK))
+    if not lines:
+        raise SaleError(f'Everything on {sale.invoice_no} was already returned.')
+    with transaction.atomic():
+        ret = create_return(user=user, sale=sale, lines=lines, settlement=settlement, refund_method=refund_method,
+                            customer=customer, note=reason, is_reversal=True)
+        audit(user=user, action='sale.reversed', obj=sale, description=sale.invoice_no, reason=reason,
+              details={'return': ret.number, 'value': ret.credit_total})
+    return ret
+
+
+def reverse_payment(*, user, payment, reason):
+    """Cancel a customer payment entered by mistake (Owner or Manager of the
+    branch, reason required): the money is owed again (D-28)."""
+    check_can_approve_return(user, payment.branch)
+    reason = (reason or '').strip()
+    if not reason:
+        raise SaleError('A reason is required.')
+    if payment.method == RETURN_CREDIT:
+        raise SaleError('A return credit cannot be reversed on its own.')
+    if payment.customer_id is None:
+        raise SaleError('This payment belongs to a walk-in sale. Reverse the sale instead.')
+    with transaction.atomic():
+        Customer.objects.select_for_update().get(pk=payment.customer_id)
+        if CustomerPaymentReversal.objects.filter(payment=payment).exists():
+            raise SaleError(f'Payment #{payment.pk} was already reversed.')
+        CustomerPaymentReversal.objects.create(payment=payment, reason=reason, created_by=user)
+        CustomerLedgerEntry.objects.create(
+            customer=payment.customer, branch=payment.branch, entry_type=CustomerLedgerEntry.Type.PAYMENT_REVERSAL,
+            amount=payment.amount, payment=payment, created_by=user)
+        audit(user=user, action='payment.reversed', obj=payment, reason=reason,
+              details={'customer': payment.customer, 'amount': payment.amount, 'method': payment.method})
+    return payment

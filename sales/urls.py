@@ -14,6 +14,8 @@ urlpatterns = [
     path('returns/<int:pk>/', views.ReturnDetailView.as_view(), name='sales_return_detail'),
     path('returns/<int:pk>/<str:action>/', views.ReturnDecideView.as_view(), name='sales_return_decide'),
     path('returns/<int:pk>/receipt/<str:copy>/', views.ReturnReceiptView.as_view(), name='sales_return_receipt'),
+    path('<int:pk>/reverse/', views.SaleReverseView.as_view(), name='sales_reverse'),
+    path('payments/<int:pk>/reverse/', views.PaymentReverseView.as_view(), name='sales_payment_reverse'),
     path('customers/<int:pk>/', views.CustomerAccountView.as_view(), name='sales_customer_account'),
     path('customers/<int:pk>/pay/', views.ReceivePaymentView.as_view(), name='sales_receive_payment'),
 ]

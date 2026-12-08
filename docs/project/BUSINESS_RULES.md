@@ -108,8 +108,10 @@ IMPLEMENTED (Stage 7, `sales.services.create_return()`, tested; owner answers 20
 
 ## 9. Corrections, deletion and audit
 - **[C]** Financial records (sales, payments, ledger lines, stock movements, expenses) are never silently edited or deleted.
-- **[C]** Corrections are **reversals**: a new record that cancels the old one, with a mandatory reason, by an authorised user (Owner or Manager).
-- **[C]** Every important action is written to the audit log (see `../security/AUDIT_LOGGING.md`).
+- **[C]** Corrections are **reversals**: a new record that cancels the old one, with a mandatory reason, by an authorised user (Owner or Manager). IMPLEMENTED for purchases and supplier payments (Stage 3), expenses (Stage 8), and **whole sales and customer payments** (Stage 10, D-28). Stock adjustments are corrected by a new adjustment with a reason.
+- **[C]** A reversed sale stays on record, marked "Reversed". Everything not yet returned goes back to stock. The money first lowers the invoice's due; the rest is given back or kept as credit (the same as a return).
+- **[C]** A reversed customer payment is owed again: the invoices it paid become due again, its leftover advance disappears, and reports and cash closing take the money back out.
+- **[C]** Every important action is written to the audit log (see `../security/AUDIT_LOGGING.md`). IMPLEMENTED (Stage 10).
 
 ## 10. Rules enforced from the very first stage (IMPLEMENTED, tested)
 | Rule | Where it should live |

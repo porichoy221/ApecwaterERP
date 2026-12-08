@@ -1,4 +1,4 @@
-# Apec Water ERP - Stages 1 to 9
+# Apec Water ERP - Stages 1 to 10
 
 Branches, users with roles, login and a dashboard (Stage 1); products, categories,
 per-branch stock, opening stock, adjustments and stock history (Stage 2); suppliers,
@@ -7,7 +7,7 @@ transfers between branches with receiver confirmation (Stage 4); customers, sale
 invoices, payments, dues and advances (Stage 5); printable receipts, a customer copy
 and an optional office copy, printed only when someone clicks Print (Stage 6); returns and exchanges, with Owner/Manager
 approval for salesmen's returns (Stage 7); expenses, employees and salaries, and daily cash
-closing (Stage 8); sales and profit reports (Stage 9).
+closing (Stage 8); sales and profit reports (Stage 9); audit log and reversal of sales and payments (Stage 10).
 
 ## Run it
 You need Python 3.12+ and PostgreSQL (16 or newer recommended).

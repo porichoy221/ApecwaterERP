@@ -106,6 +106,11 @@ class Sale(AppendOnlyModel):
     def __str__(self):
         return self.invoice_no
 
+    @property
+    def reversal(self):
+        """The approved return that reversed this whole sale, if any."""
+        return self.returns.filter(is_reversal=True, status='approved').first()
+
 
 class SaleItem(AppendOnlyModel):
     """One invoice line. Keeps the price, discount and unit cost of the day,
@@ -177,6 +182,28 @@ class CustomerPayment(AppendOnlyModel):
     def __str__(self):
         return f'{self.amount} by {self.get_method_display()}'
 
+    @property
+    def is_reversed(self):
+        return hasattr(self, 'reversal')
+
+
+class CustomerPaymentReversal(AppendOnlyModel):
+    """Cancels a customer payment entered by mistake (Stage 10): the money
+    is owed again. The payment's allocations stop counting (the invoices it
+    paid are due again) and a +amount ledger line is added. Owner/Manager,
+    with a reason; once per payment."""
+
+    payment = models.OneToOneField(CustomerPayment, on_delete=models.PROTECT, related_name='reversal')
+    reason = models.TextField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                   related_name='customer_payment_reversals')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = models.Manager()
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=~Q(reason=''), name='customer_payment_reversal_reason')]
+
 
 class PaymentAllocation(AppendOnlyModel):
     """This much of a payment went to this invoice. The sum of a payment's
@@ -206,10 +233,11 @@ class CustomerLedgerEntry(AppendOnlyModel):
         SALE = 'sale', 'Sale'
         PAYMENT = 'payment', 'Payment'
         RETURN = 'return', 'Return'
+        PAYMENT_REVERSAL = 'payment_reversal', 'Payment reversed'
 
     customer = models.ForeignKey('customers.Customer', on_delete=models.PROTECT, related_name='ledger_entries')
     branch = models.ForeignKey('branches.Branch', on_delete=models.PROTECT, related_name='customer_ledger_entries')
-    entry_type = models.CharField(max_length=10, choices=Type.choices)
+    entry_type = models.CharField(max_length=20, choices=Type.choices)
     amount = models.DecimalField(**MONEY)
     sale = models.ForeignKey(Sale, null=True, blank=True, on_delete=models.PROTECT, related_name='ledger_entries')
     payment = models.ForeignKey(CustomerPayment, null=True, blank=True, on_delete=models.PROTECT,
@@ -233,8 +261,10 @@ class CustomerLedgerEntry(AppendOnlyModel):
                            | Q(entry_type='payment', amount__lt=0, payment__isnull=False, sale__isnull=True,
                                sale_return__isnull=True)
                            | Q(entry_type='return', amount__lt=0, sale_return__isnull=False, sale__isnull=True,
-                               payment__isnull=True)),
-                name='customer_ledger_sign_and_link_v2',
+                               payment__isnull=True)
+                           | Q(entry_type='payment_reversal', amount__gt=0, payment__isnull=False, sale__isnull=True,
+                               sale_return__isnull=True)),
+                name='customer_ledger_sign_and_link_v3',
             ),
         ]
 
@@ -275,6 +305,8 @@ class SaleReturn(models.Model):
     settlement = models.CharField(max_length=10, choices=Settlement.choices)
     refund_method = models.CharField(max_length=10, choices=PaymentMethod.choices, blank=True)
     note = models.TextField(blank=True)
+    is_reversal = models.BooleanField(default=False, help_text="The whole sale reversed by an Owner/Manager "
+                                                               "(Stage 10); `note` holds the reason.")
     credit_total = models.DecimalField(**MONEY, help_text="Value of the returned goods.")
     applied_to_invoice = models.DecimalField(**MONEY, default=0)
     refunded = models.DecimalField(**MONEY, default=0)
@@ -301,6 +333,7 @@ class SaleReturn(models.Model):
                 name='return_decision_matches_status'),
             models.CheckConstraint(condition=~Q(status='rejected') | ~Q(rejection_reason=''),
                                    name='return_reject_needs_reason'),
+            models.CheckConstraint(condition=~Q(is_reversal=True) | ~Q(note=''), name='sale_reversal_needs_reason'),
             models.CheckConstraint(
                 condition=~Q(status='approved')
                 | Q(credit_total=F('applied_to_invoice') + F('refunded') + F('credited')),

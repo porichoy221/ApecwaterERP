@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Audit log - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="page-title">Audit log</h1>
+  <p class="mb-3 text-sm text-slate-600">Who did what, when and why. Entries can never be changed or deleted.</p>
+  <form method="get" class="mb-4 grid gap-3 sm:grid-cols-6 sm:items-end">
+    <div><label>From</label><input type="date" name="start" value="{{ q.start }}"></div>
+    <div><label>To</label><input type="date" name="end" value="{{ q.end }}"></div>
+    <div><label>Area</label><select name="action"><option value="">All</option>{% for a in actions %}<option value="{{ a }}" {% if q.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+    <div><label>User</label><input type="text" name="user" value="{{ q.user }}"></div>
+    <div><label>Branch</label><select name="branch"><option value="">All</option>{% for b in branches %}<option value="{{ b.pk }}" {% if q.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b }}</option>{% endfor %}</select></div>
+    <div><button class="btn-primary" type="submit">Filter</button></div>
+  </form>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>When</th><th>User</th><th>Branch</th><th>Action</th><th>Record</th><th>Reason</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr><td class="whitespace-nowrap">{{ e.timestamp|date:"d M Y H:i" }}</td><td>{{ e.user|default:"-" }}</td><td>{{ e.branch|default:"-" }}</td>
+          <td><span class="tag">{{ e.action }}</span></td><td>{{ e.description }}</td><td>{{ e.reason }}</td>
+          <td class="text-xs text-slate-600">{% for k, v in e.details.items %}{{ k }}: {{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>
+    {% empty %}<tr><td colspan="7">No entries.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

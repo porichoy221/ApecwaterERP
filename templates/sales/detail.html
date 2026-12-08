@@ -14,13 +14,15 @@
 <div class="panel">
   <div class="mb-3 flex flex-wrap items-start gap-3">
     <div class="mr-auto">
-      <h1 class="page-title mb-1">Invoice <span class="font-mono">{{ sale.invoice_no }}</span></h1>
+      <h1 class="page-title mb-1">Invoice <span class="font-mono">{{ sale.invoice_no }}</span>{% if reversal %} <span class="tag-muted">Reversed</span>{% endif %}</h1>
+      {% if reversal %}<p class="text-sm text-red-700">Reversed by {{ reversal.decided_by }} on {{ reversal.decided_at|date:"d M Y" }}: {{ reversal.note }} (<a href="{% url 'sales_return_detail' reversal.pk %}">{{ reversal.number }}</a>)</p>{% endif %}
       <p class="text-sm text-slate-600">{{ sale.branch }} &middot; {{ sale.created_at|date:"d M Y H:i" }} &middot; Salesman: {{ sale.salesman }}</p>
     </div>
     <div class="flex gap-2">
       <a class="btn-primary" href="{% url 'sales_receipt' sale.pk 'customer' %}" target="_blank">Print customer receipt</a>
       <a class="btn" href="{% url 'sales_receipt' sale.pk 'office' %}" target="_blank">Print office copy</a>
       {% if can_return %}<a class="btn" href="{% url 'sales_return_create' sale.pk %}">Return / exchange</a>{% endif %}
+      {% if can_reverse %}<a class="btn" href="{% url 'sales_reverse' sale.pk %}">Reverse sale</a>{% endif %}
     </div>
   </div>
   <div class="mb-3 flex justify-end">
@@ -55,7 +57,7 @@
   <h2 class="mb-2 font-semibold">Payments used for this invoice</h2>
   <ul class="text-sm">
   {% for a in allocations %}
-    <li>{{ a.amount }} from {{ a.payment.get_method_display }} payment of {{ a.payment.created_at|date:"d M Y" }}{% if a.payment.sale_id != sale.pk %} (earlier payment / advance){% endif %}</li>
+    <li>{{ a.amount }} from {{ a.payment.get_method_display }} payment of {{ a.payment.created_at|date:"d M Y" }}{% if a.payment.sale_id != sale.pk %} (earlier payment / advance){% endif %}{% if a.payment.is_reversed %} <span class="tag-muted">Payment reversed, not counted</span>{% endif %}</li>
   {% empty %}<li class="text-slate-500">Nothing paid yet.</li>{% endfor %}
   </ul>
   <p class="mt-3 text-xs text-slate-500">A saved sale cannot be edited. Returned goods are recorded as a return (button above); other corrections come with a later stage.</p>

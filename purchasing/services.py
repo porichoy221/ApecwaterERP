@@ -16,6 +16,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Sum
 
+from audit.services import record as audit
 from inventory import services as inventory_services
 from inventory.models import StockMovement
 from .models import (
@@ -134,6 +135,8 @@ def create_purchase(*, user, branch, supplier, items, purchase_date, bill_no='',
             _pay(user=user, branch=branch, supplier=supplier, amount=paid_amount,
                  method=payment_method, paid_on=purchase_date, purchase=purchase,
                  note=f'Paid with purchase #{purchase.pk}')
+        audit(user=user, action='purchase.created', obj=purchase,
+              details={'supplier': supplier, 'total': total, 'paid_now': paid_amount})
     return purchase
 
 
@@ -163,6 +166,7 @@ def reverse_purchase(*, user, purchase, reason):
             supplier=purchase.supplier, branch=purchase.branch,
             entry_type=SupplierLedgerEntry.Type.PURCHASE_REVERSAL,
             amount=-purchase.total, purchase=purchase, created_by=user)
+        audit(user=user, action='purchase.reversed', obj=purchase, reason=reason, details={'total': purchase.total})
     return purchase
 
 
@@ -196,8 +200,11 @@ def pay_supplier(*, user, branch, supplier, amount, method, paid_on, note=''):
         raise PurchasingError('Amount must be more than zero.')
     with transaction.atomic():
         _lock_supplier(supplier)
-        return _pay(user=user, branch=branch, supplier=supplier, amount=amount,
-                    method=method, paid_on=paid_on, note=note)
+        payment = _pay(user=user, branch=branch, supplier=supplier, amount=amount,
+                       method=method, paid_on=paid_on, note=note)
+        audit(user=user, action='supplier_payment.created', obj=payment,
+              details={'supplier': supplier, 'amount': amount, 'method': method})
+        return payment
 
 
 def reverse_supplier_payment(*, user, payment, reason):
@@ -214,4 +221,6 @@ def reverse_supplier_payment(*, user, payment, reason):
             supplier=payment.supplier, branch=payment.branch,
             entry_type=SupplierLedgerEntry.Type.PAYMENT_REVERSAL,
             amount=payment.amount, payment=payment, created_by=user)
+        audit(user=user, action='supplier_payment.reversed', obj=payment, reason=reason,
+              details={'amount': payment.amount})
     return payment

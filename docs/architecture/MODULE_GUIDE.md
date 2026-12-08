@@ -1,6 +1,6 @@
 # Module Guide
 
-Status: `accounts`, `branches`, `dashboard`, `inventory`, `purchasing`, `transfers`, `customers` `sales` (including returns, Stage 7) `expenses` (Stage 8) and `reports` (Stage 9) are IMPLEMENTED; the rest are PLANNED.
+Status: `accounts`, `branches`, `dashboard`, `inventory`, `purchasing`, `transfers`, `customers` `sales` (including returns, Stage 7) `expenses` (Stage 8), `reports` (Stage 9) and `audit` (Stage 10) are IMPLEMENTED.
 
 A "module" is a Django app. Each owns its tables, pages and business rules.
 
@@ -16,7 +16,7 @@ A "module" is a Django app. Each owns its tables, pages and business rules.
 | `sales` | Sale, SaleItem, InvoiceCounter, CustomerPayment, PaymentAllocation, CustomerLedgerEntry; `services.create_sale()`, `receive_payment()`, `customer_balance()`, `latest_purchase_cost()`; customer account page; printable receipts, customer and office copy (`SaleReceiptView`, `templates/sales/receipt.html`) and due-payment receipts (`PaymentReceiptView`, `templates/sales/payment_receipt.html`), Stage 6, D-24. Returns and exchanges: SaleReturn, SaleReturnItem; `services.create_return()`, `approve_return()`, `reject_return()`, `item_net_values()`; return pages and receipt (Stage 7, D-25). (Planned `payments` and `returns` apps merged in here, D-23, D-25.) | inventory, customers, purchasing (cost), branches, accounts, common |
 | `expenses` | ExpenseCategory, Employee, Expense, ExpenseReversal, CashClosing; `services.create_expense()`, `reverse_expense()`, `close_cash()`, `cash_preview()` (D-26) | branches, accounts, common, sales and purchasing (cash read for closing) |
 | `reports` | Read-only reports, no tables: `services.sales_report()`, `money_received()`, `expenses_by_category()`, `profit_report()`; sales and profit pages (D-27) | sales, expenses, branches, accounts |
-| `audit` | AuditLog | accounts |
+| `audit` | AuditLog (append-only); `services.record()` (the only writer); login signals; audit log page (Stage 10, D-28) | accounts, branches |
 | `dashboard` | The home page (reads only; no tables) | any |
 
 `accounts` and `branches` reference each other (user -> branch); keep the dependency one-way in models: `accounts` may import `branches`, never the reverse. `branches` views may use `accounts.permissions` (`DECISIONS.md` D-15).

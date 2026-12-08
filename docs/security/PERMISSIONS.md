@@ -113,6 +113,12 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 | Sales report (per day/month/year, money by method) | all branches, one or all | own branches | own branch | own sales only, per day, no cost or profit |
 | Profit report (gross, expenses, net) | all branches (+ Head Office expenses) | own branches | own branch | 403 |
 
+## Stage 10 as built (IMPLEMENTED, tested)
+| Page / action | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Reverse a sale or a customer payment (reason) | any branch | own branches | 403 | 403 |
+| Audit log page | all entries | entries of own branches | 403 | 403 |
+
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.
 - A manager with no branch sees an empty list, not an error: validate that branch is set.

@@ -2,6 +2,17 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 10: audit log and reversals
+- **New app `audit`** (migration `audit/0001`, D-28): an append-only `AuditLog`, written only through `audit.services.record()` inside each action's transaction.
+  - Logged: sales, receipts opened, payments, returns, stock opening and adjustments, transfers, purchases, supplier payments, expenses, cash closing, product changes (old and new values), logins and failed logins.
+  - Audit page with filters by date, area, user and branch. Owners see everything; Managers see their own branches. Menu link "Audit".
+- **Sale reversal** (`services.reverse_sale()`, page "Reverse sale" on the invoice): Owner or Manager, with a reason. It returns everything not yet returned to stock, then settles the money like a return. The invoice is marked "Reversed".
+- **Customer payment reversal** (`services.reverse_payment()`, a "Reverse" link on the customer's ledger): Owner or Manager, with a reason. The money is owed again, and reports and cash closing take it back out.
+- **Migrations:**
+  - `sales/0003`: `CustomerPaymentReversal`, `SaleReturn.is_reversal` and the ledger type `payment_reversal`.
+  - `expenses/0003`: cash received can be net of reversals.
+- 12 new tests (270 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - Stage 9: sales and profit reports
 - **New app `reports`** (no tables, D-27):
   - `sales_report()`: invoices, before discount, discounts, net sales, returns, cost of goods sold and gross profit, per day, month or year.
