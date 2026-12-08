@@ -29,13 +29,33 @@ salesman_sb1, salesman_sb2) all use the DEMO password printed by seed_demo. Neve
 
 All settings come from environment variables (or `.env` in development). See `.env.example`.
 
+## Styling (Tailwind CSS)
+Pages use [Tailwind CSS](https://tailwindcss.com) v4 (`docs/development/DECISIONS.md` D-10).
+You write Tailwind class names in the templates; a build step turns them into one
+small CSS file, `static/css/app.css`. That built file **is committed**, so the
+server and the automatic tests need no build tool. You only rebuild after changing
+classes in a template or in `tailwind/input.css`.
+
+1. Download the **standalone CLI** once (no Node.js needed) from
+   https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.5 - pick the file for
+   your computer (for example `tailwindcss-windows-x64.exe`, `tailwindcss-macos-arm64`,
+   `tailwindcss-linux-x64`), put it in the project folder and rename it `tailwindcss`
+   (`tailwindcss.exe` on Windows). It is ignored by Git.
+2. Rebuild:
+
+       ./tailwindcss -i tailwind/input.css -o static/css/app.css --minify
+
+   While editing templates, add `--watch` to rebuild automatically on every save.
+3. Commit the changed `static/css/app.css` together with the template change.
+
 ## Folder layout
     config/        settings (read from environment), root URLs, env.py helper
     accounts/      User (role, branch), RoleRequiredMixin, seed_demo command
     branches/      Branch, visible_to(user) filter, branch list page
     dashboard/     home page after login (reads only)
     templates/     HTML pages (templates/<app>/<page>.html)
-    static/        CSS
+    tailwind/      Tailwind source file (input.css); the build writes static/css/app.css
+    static/        built CSS (do not edit app.css by hand)
     docs/          requirements, architecture, security, development, deployment
     CLAUDE.md      working rules for AI assistants and developers (read first)
 

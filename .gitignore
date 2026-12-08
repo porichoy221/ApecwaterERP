@@ -60,3 +60,8 @@ htmlcov/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Tailwind standalone CLI binary (download it, do not commit it; see README "Styling")
+/tailwindcss
+/tailwindcss.exe
+/tailwindcss-*
