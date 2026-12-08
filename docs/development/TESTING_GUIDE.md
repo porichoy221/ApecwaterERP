@@ -184,6 +184,16 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Exchange flag cannot be set on a refund (CHECK) | database |
 | "New return / exchange" finds the invoice by number or phone; other branches and accountants are kept out | branch rule, roles |
 
+## Changing a transfer's status later (IMPLEMENTED, D-33, `transfers/tests/test_status_change.py`)
+| Test | Protects |
+|---|---|
+| Received by mistake, then rejected: stock goes back to the sender, history has every step, audit has the reason, stock = sum of movements | owner request, rule 4 |
+| Cancelled, put back in transit, then received | owner request |
+| Undo refused when the goods are gone; nothing changes | stock never negative |
+| Who may change what (receiver, sender, Owner/Manager of the branch holding the goods; accountants never) | permissions |
+| Reason required for corrections; history rows cannot be edited or deleted | audit |
+| Change-status page and history on the transfer page | UI |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

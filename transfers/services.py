@@ -13,7 +13,7 @@ from django.utils import timezone
 from audit.services import record as audit
 from inventory import services as inventory_services
 from inventory.models import StockMovement
-from .models import StockTransfer, StockTransferItem
+from .models import StockTransfer, StockTransferItem, TransferStatusChange
 
 
 class TransferError(Exception):
@@ -64,6 +64,7 @@ def send_transfer(*, user, from_branch, to_branch, items, note=''):
                 branch=from_branch, product=product, change=-quantity,
                 movement_type=StockMovement.Type.TRANSFER_OUT, user=user,
                 reason=f'Transfer #{transfer.pk} to {to_branch}')
+        _history(transfer, user, '', StockTransfer.Status.PENDING)
         audit(user=user, action='transfer.sent', obj=transfer, branch=from_branch,
               details={'to': to_branch, 'items': [(p.code, q) for p, q in lines]})
     return transfer
@@ -76,7 +77,13 @@ def _lock_pending(transfer):
     return transfer
 
 
+def _history(transfer, user, from_status, to_status, reason=''):
+    TransferStatusChange.objects.create(transfer=transfer, from_status=from_status, to_status=to_status,
+                                        changed_by=user, reason=reason)
+
+
 def _finish(transfer, user, status, reason=''):
+    _history(transfer, user, transfer.status, status, reason)
     audit(user=user, action=f'transfer.{status}', obj=transfer,
           branch=transfer.from_branch if status == StockTransfer.Status.CANCELLED else transfer.to_branch,
           reason=reason)
@@ -129,4 +136,90 @@ def cancel_transfer(*, user, transfer, reason):
         transfer = _lock_pending(transfer)
         _return_to_sender(transfer, user, f'cancelled by sender: {reason}')
         _finish(transfer, user, StockTransfer.Status.CANCELLED, reason)
+    return transfer
+
+
+# --- Changing the status later (owner request 2026-12-08, D-33) ----------------
+
+DECIDED = (StockTransfer.Status.RECEIVED, StockTransfer.Status.REJECTED, StockTransfer.Status.CANCELLED)
+
+
+def _branch_giving_back(transfer):
+    """Where the goods are now: the receiver after "received", otherwise
+    (rejected or cancelled) the sender."""
+    if transfer.status == StockTransfer.Status.RECEIVED:
+        return transfer.to_branch
+    return transfer.from_branch
+
+
+def reopen_transfer(*, user, transfer, reason):
+    """Put a received, rejected or cancelled transfer back "in transit".
+
+    A correction, so only an Owner or a Manager of the branch that holds the
+    goods now, with a reason (CLAUDE.md rule 4). The goods leave that
+    branch's stock again (refused if they are no longer there, e.g. sold).
+    """
+    reason = _require_reason(reason)
+    with transaction.atomic():
+        transfer = StockTransfer.objects.select_for_update().get(pk=transfer.pk)
+        if transfer.status not in DECIDED:
+            raise TransferError(f'Transfer #{transfer.pk} is already in transit.')
+        holder = _branch_giving_back(transfer)
+        if not (user.can_reverse and user.can_work_at_branch(holder)):
+            raise PermissionDenied(f'Only the Owner or a Manager of {holder} can change this transfer back.')
+        old = transfer.status
+        for item in transfer.items.select_related('product').order_by('product_id'):
+            # Raises InsufficientStock (and rolls everything back) if the goods are gone.
+            inventory_services.change_stock(
+                branch=holder, product=item.product, change=-item.quantity,
+                movement_type=StockMovement.Type.TRANSFER_OUT, user=user,
+                reason=f'Transfer #{transfer.pk} put back in transit (was {old}): {reason}')
+        _history(transfer, user, old, StockTransfer.Status.PENDING, reason)
+        audit(user=user, action='transfer.reopened', obj=transfer, branch=holder, reason=reason,
+              details={'was': old})
+        transfer.status = StockTransfer.Status.PENDING
+        transfer.decided_by = None
+        transfer.decided_at = None
+        transfer.decision_reason = ''
+        transfer.save(update_fields=['status', 'decided_by', 'decided_at', 'decision_reason'])
+    return transfer
+
+
+def allowed_statuses(user, transfer):
+    """The statuses this user may change the transfer to (for the form)."""
+    Status = StockTransfer.Status
+    can_to = user.can_transfer and user.can_work_at_branch(transfer.to_branch)
+    can_from = user.can_transfer and user.can_work_at_branch(transfer.from_branch)
+    if transfer.is_pending:
+        return [s for s, ok in ((Status.RECEIVED, can_to), (Status.REJECTED, can_to), (Status.CANCELLED, can_from))
+                if ok]
+    holder = _branch_giving_back(transfer)
+    if not (user.can_reverse and user.can_work_at_branch(holder)):
+        return []
+    options = [Status.PENDING]
+    options += [s for s, ok in ((Status.RECEIVED, can_to), (Status.REJECTED, can_to), (Status.CANCELLED, can_from))
+                if ok and s != transfer.status]
+    return options
+
+
+def change_transfer_status(*, user, transfer, status, reason=''):
+    """One entry point for the "Change status" page. From in transit this is
+    receive / reject / cancel. From a decided status the transfer is first
+    put back in transit (correction, Owner/Manager, reason) and then, if
+    another status was chosen, decided again; all in one transaction."""
+    Status = StockTransfer.Status
+    with transaction.atomic():
+        # Read the current status under a lock: the page may show an old one.
+        transfer = StockTransfer.objects.select_for_update().select_related(
+            'from_branch', 'to_branch').get(pk=transfer.pk)
+        if status not in allowed_statuses(user, transfer):
+            raise PermissionDenied('You may not change this transfer to that status.')
+        if transfer.status in DECIDED:
+            transfer = reopen_transfer(user=user, transfer=transfer, reason=reason)
+        if status == Status.RECEIVED:
+            transfer = receive_transfer(user=user, transfer=transfer)
+        elif status == Status.REJECTED:
+            transfer = reject_transfer(user=user, transfer=transfer, reason=reason)
+        elif status == Status.CANCELLED:
+            transfer = cancel_transfer(user=user, transfer=transfer, reason=reason)
     return transfer

@@ -13,15 +13,16 @@
   </div>
   <div class="overflow-x-auto">
   <table class="data-table">
-    <thead><tr><th>#</th><th>Sent</th><th>From</th><th>To</th><th>Status</th></tr></thead>
+    <thead><tr><th>#</th><th>Sent</th><th>From</th><th>To</th><th>Status</th><th class="no-print"></th></tr></thead>
     <tbody>
     {% for t in transfers %}
       <tr><td><a href="{% url 'transfers_detail' t.pk %}">#{{ t.pk }}</a></td>
           <td class="whitespace-nowrap">{{ t.created_at|date:"d M Y H:i" }}</td>
           <td>{{ t.from_branch }}</td><td>{{ t.to_branch }}</td>
-          <td>{% chip t.get_status_display %}</td></tr>
+          <td>{% chip t.get_status_display %}</td>
+          <td class="no-print text-right">{% if user.can_transfer %}<a class="text-sm" href="{% url 'transfers_status' t.pk %}">Change status</a>{% endif %}</td></tr>
     {% empty %}
-      <tr><td colspan="5">No transfers.</td></tr>
+      <tr><td colspan="6">No transfers.</td></tr>
     {% endfor %}
     </tbody>
   </table>

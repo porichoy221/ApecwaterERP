@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Change status of transfer #{{ transfer.pk }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel max-w-2xl">
+  <h1 class="page-title">Change status: transfer #{{ transfer.pk }} {% chip transfer.get_status_display %}</h1>
+  <p class="mb-3 text-sm text-ink-600">{{ transfer.from_branch }} → {{ transfer.to_branch }}, sent {{ transfer.created_at|date:"d M Y H:i" }} by {{ transfer.created_by }}.</p>
+  <ul class="mb-4 list-disc pl-5 text-sm text-ink-600">
+    <li><strong>Received:</strong> the goods become available at {{ transfer.to_branch }}.</li>
+    <li><strong>Rejected</strong> or <strong>Cancelled:</strong> the goods go back to {{ transfer.from_branch }}.</li>
+    {% if not transfer.is_pending %}<li><strong>Changing a decided transfer</strong> (Owner or Manager only): the stock moves back first, as if the last decision had not happened. It is refused if the goods are no longer there (for example, already sold). The old status stays in the history.</li>{% endif %}
+  </ul>
+  <form method="post" class="space-y-4">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="toast" data-tone="error">{{ form.non_field_errors }}</div>{% endif %}
+    <fieldset><legend class="mb-1 text-sm font-medium">{{ form.status.label }}</legend>
+      <div class="space-y-2">{% for radio in form.status %}<label class="flex items-center gap-2 font-normal">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
+      {{ form.status.errors }}</fieldset>
+    <div>{{ form.reason.label_tag }}{{ form.reason }}<p class="help">{{ form.reason.help_text }}</p>{{ form.reason.errors }}</div>
+    <div class="flex gap-2"><button class="btn-primary" type="submit">Save status</button><a class="btn" href="{% url 'transfers_detail' transfer.pk %}">Back</a></div>
+  </form>
+</div>
+<div class="panel max-w-2xl">
+  <h2 class="mb-2 text-base">Items</h2>
+  <table class="data-table"><thead><tr><th>Product</th><th class="num">Quantity</th></tr></thead>
+    <tbody>{% for i in items %}<tr><td><span class="font-mono">{{ i.product.code }}</span> {{ i.product.name }}</td><td class="num">{{ i.quantity|floatformat:"-2" }} {{ i.product.get_unit_display }}</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}

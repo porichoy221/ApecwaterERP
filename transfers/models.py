@@ -6,6 +6,11 @@ A transfer is NOT a sale: no money, no customer, no receipt.
     pending  --receiver rejects-->   rejected   (goods go back to the sender)
     pending  --sender cancels-->     cancelled  (goods go back to the sender)
 
+Changing the status later (owner request 2026-12-08, D-33): an Owner or
+Manager can put a received, rejected or cancelled transfer back "in
+transit" with a reason (the stock moves back), and then decide it again.
+Every change is kept in `TransferStatusChange` and the audit log.
+
 The sender's stock goes down when the transfer is created. Until the
 receiver confirms, the goods are "in transit": counted at neither branch,
 so they cannot be sold twice. In-transit quantities are simply the items of
@@ -91,3 +96,38 @@ class StockTransferItem(models.Model):
 
     def __str__(self):
         return f'{self.quantity} x {self.product.code}'
+
+
+class TransferStatusChange(models.Model):
+    """One step in a transfer's life: who changed the status, when and why.
+
+    Append-only: rows are only added (by transfers.services), never edited
+    or deleted, so the full history stays visible even when a transfer's
+    status is changed back (D-33).
+    """
+
+    transfer = models.ForeignKey(StockTransfer, on_delete=models.PROTECT, related_name='status_changes')
+    from_status = models.CharField(max_length=10, blank=True, help_text="Empty for the first step (sent).")
+    to_status = models.CharField(max_length=10, choices=StockTransfer.Status.choices)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                   related_name='transfer_status_changes')
+    changed_at = models.DateTimeField(auto_now_add=True)
+    reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['changed_at', 'pk']
+
+    def __str__(self):
+        return f'Transfer #{self.transfer_id}: {self.from_status or "new"} -> {self.to_status}'
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ValueError('Transfer history is never edited.')
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError('Transfer history is never deleted.')
+
+    @property
+    def from_label(self):
+        return StockTransfer.Status(self.from_status).label if self.from_status else 'New'
