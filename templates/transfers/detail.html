@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Transfer #{{ transfer.pk }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-3 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Transfer #{{ transfer.pk }} <span class="tag{% if transfer.is_pending %} bg-amber-100 text-amber-800{% endif %}">{{ transfer.get_status_display }}</span></h1>
+    {% if can_decide %}
+      <a class="btn-primary" href="{% url 'transfers_receive' transfer.pk %}">Receive</a>
+      <a class="btn" href="{% url 'transfers_reject' transfer.pk %}">Reject</a>
+    {% endif %}
+    {% if can_cancel %}<a class="btn" href="{% url 'transfers_cancel' transfer.pk %}">Cancel transfer</a>{% endif %}
+  </div>
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+    <dt class="text-slate-500">From</dt><dd>{{ transfer.from_branch }}</dd>
+    <dt class="text-slate-500">To</dt><dd>{{ transfer.to_branch }}</dd>
+    <dt class="text-slate-500">Sent by</dt><dd>{{ transfer.created_by }}, {{ transfer.created_at|date:"d M Y H:i" }}</dd>
+    <dt class="text-slate-500">Note</dt><dd>{{ transfer.note|default:"-" }}</dd>
+    {% if transfer.decided_by %}
+      <dt class="text-slate-500">{{ transfer.get_status_display }} by</dt><dd>{{ transfer.decided_by }}, {{ transfer.decided_at|date:"d M Y H:i" }}</dd>
+      {% if transfer.decision_reason %}<dt class="text-slate-500">Reason</dt><dd>{{ transfer.decision_reason }}</dd>{% endif %}
+    {% endif %}
+  </dl>
+  {% if transfer.is_pending %}<p class="mt-3 text-sm text-slate-600">These goods have left {{ transfer.from_branch }} and are in transit. They become available at {{ transfer.to_branch }} only when it confirms receipt.</p>{% endif %}
+</div>
+<div class="panel">
+  <table class="data-table">
+    <thead><tr><th>Product</th><th class="num">Quantity</th></tr></thead>
+    <tbody>{% for i in items %}<tr><td><span class="font-mono">{{ i.product.code }}</span> {{ i.product.name }}</td><td class="num">{{ i.quantity|floatformat:"-2" }} {{ i.product.get_unit_display }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

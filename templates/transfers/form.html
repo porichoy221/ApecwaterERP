@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}New transfer - Apec Water{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="panel">
+  <h1 class="page-title">New stock transfer</h1>
+  <p class="mb-4 text-sm text-slate-600">Saving takes the goods out of the sending branch now. The receiving branch must confirm before they are available there. A transfer is not a sale.</p>
+  {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+  </div>
+</div>
+<div class="panel">
+  <h2 class="mb-1 text-lg font-semibold">Items</h2>
+  <p class="mb-3 text-sm text-slate-600">One line per product; leave unused lines empty. Decimals only for metre/litre products.</p>
+  {{ formset.management_form }}
+  <table class="data-table">
+    <thead><tr><th>Product</th><th class="w-48">Quantity</th></tr></thead>
+    <tbody>{% for f in formset %}<tr><td>{{ f.product }}{{ f.non_field_errors }}{{ f.product.errors }}</td><td>{{ f.quantity }}{{ f.quantity.errors }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <div class="mt-4 flex gap-2">
+    <button class="btn-primary" type="submit">Send transfer</button>
+    <a class="btn" href="{% url 'transfers_list' %}">Cancel</a>
+  </div>
+</div>
+</form>
+{% endblock %}

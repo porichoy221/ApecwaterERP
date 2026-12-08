@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Transfers - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Stock transfers</h1>
+    {% if user.can_transfer %}<a class="btn-primary" href="{% url 'transfers_create' %}">New transfer</a>{% endif %}
+  </div>
+  <div class="mb-4 flex flex-wrap gap-2 text-sm">
+    <a class="{% if not request.GET.status %}tag{% else %}tag-muted{% endif %}" href="?">All</a>
+    {% for value, label in statuses %}<a class="{% if request.GET.status == value %}tag{% else %}tag-muted{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}
+  </div>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>#</th><th>Sent</th><th>From</th><th>To</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for t in transfers %}
+      <tr><td><a href="{% url 'transfers_detail' t.pk %}">#{{ t.pk }}</a></td>
+          <td class="whitespace-nowrap">{{ t.created_at|date:"d M Y H:i" }}</td>
+          <td>{{ t.from_branch }}</td><td>{{ t.to_branch }}</td>
+          <td>{% if t.is_pending %}<span class="tag bg-amber-100 text-amber-800">{{ t.get_status_display }}</span>{% elif t.status == 'received' %}<span class="tag">{{ t.get_status_display }}</span>{% else %}<span class="tag-muted">{{ t.get_status_display }}</span>{% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="5">No transfers.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

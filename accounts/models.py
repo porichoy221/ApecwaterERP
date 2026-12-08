@@ -37,6 +37,9 @@ class User(AbstractUser):
     PURCHASE_ROLES = (Role.OWNER, Role.MANAGER, Role.ACCOUNTANT)
     # Corrections of saved financial records (CLAUDE.md rule 4).
     REVERSAL_ROLES = (Role.OWNER, Role.MANAGER)
+    # Stage 4 (owner, 2026-12-08): send, receive, reject and cancel stock
+    # transfers, at their own branches (Owner: any). Accountants only VIEW.
+    TRANSFER_ROLES = (Role.OWNER, Role.MANAGER, Role.SALESMAN)
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SALESMAN)
     branch = models.ForeignKey(
@@ -114,6 +117,11 @@ class User(AbstractUser):
     def can_reverse(self):
         """May reverse (cancel with a reason) a saved purchase or payment."""
         return self.role in self.REVERSAL_ROLES
+
+    @property
+    def can_transfer(self):
+        """Used by the menu and pages: may send and decide stock transfers."""
+        return self.role in self.TRANSFER_ROLES
 
     @property
     def can_view_branch_list(self):

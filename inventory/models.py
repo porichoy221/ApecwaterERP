@@ -168,6 +168,7 @@ class StockMovement(models.Model):
         PURCHASE_REVERSAL = 'purchase_reversal', 'Purchase reversal'
         TRANSFER_OUT = 'transfer_out', 'Transfer out'
         TRANSFER_IN = 'transfer_in', 'Transfer in'
+        TRANSFER_RETURN = 'transfer_return', 'Transfer returned to sender'
         SALE = 'sale', 'Sale'
         RETURN = 'return', 'Customer return'
 

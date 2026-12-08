@@ -1,6 +1,6 @@
 # Business Rules
 
-All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1), section 2 rules 1-5 (IMPLEMENTED, Stage 2: `inventory.services`, tested) and section 7 (IMPLEMENTED, Stage 3: `purchasing.services`, tested). Each is tagged:
+All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1), section 2 rules 1-5 (IMPLEMENTED, Stage 2: `inventory.services`, tested) and section 7 (IMPLEMENTED, Stage 3: `purchasing.services`, tested) and section 3 (IMPLEMENTED, Stage 4: `transfers.services`, tested). Each is tagged:
 **[C]** = confirmed requirement. **[P]** = my proposed default, **PENDING CONFIRMATION** by the client.
 Build these rules in `services.py` files (see `CODING_STANDARDS.md`) and cover each with a test.
 
@@ -27,8 +27,11 @@ stateDiagram-v2
 ```
 - **[C]** A transfer is not a sale: no income, no receipt, no customer.
 - **[C]** Receiving branch must confirm before the goods enter its *available* stock.
-- **[P]** When the sender creates the transfer, the sender's stock goes down immediately and the goods are "in transit" (so they are neither lost nor sellable). On rejection, they return to the sender.
-- **[P]** Only a user of the receiving branch (Manager) or the Owner can confirm.
+- **[C]** When the sender creates the transfer, the sender's stock goes down immediately and the goods are "in transit" (neither lost nor sellable). On rejection or cancellation they return to the sender. (Proposed, accepted by the owner 2026-12-08.)
+- **[C]** Owner, Manager and **Salesman** may send, receive, reject and cancel, at their own branches (Owner: any). Receive and reject belong to the receiving branch; cancel to the sending branch. Accountants only view (owner, 2026-12-08).
+- **[C]** Reject and cancel need a reason. A transfer is decided once (the row is locked, so receive and cancel at the same moment cannot both succeed).
+- **[P]** Receiving is all or nothing; a broken or missing item is then fixed with a stock adjustment (with reason).
+- **[P]** Everyone sees the transfers of their own branches (sent or received).
 
 ## 4. Sale
 ```mermaid

@@ -16,7 +16,7 @@ Status words: **DECIDED** = decision made, not yet built; **PENDING** = still op
 | D-10 | Tailwind CSS | IMPLEMENTED (Stage 2) |
 | D-11 | Environment-based configuration | IMPLEMENTED |
 | D-12 | One customer record, due split per branch | DECIDED |
-| D-13 | Receiver confirms transfers; goods "in transit" meanwhile | DECIDED |
+| D-13 | Receiver confirms transfers; goods "in transit" meanwhile | IMPLEMENTED (Stage 4) |
 | D-14 | Home page in its own `dashboard` app; branch scoping through queryset methods | IMPLEMENTED |
 | D-15 | Dependency rule: foundation *models* never import business modules; any app's *views* may use `accounts.permissions` | DECIDED |
 | D-16 | Manager may have several branches: main `branch` + `extra_branches` | IMPLEMENTED |
@@ -62,7 +62,7 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 **Why:** the same person may buy at two branches; one record avoids duplicates while each branch's due stays separate, as required.
 
 ## D-13 Transfers
-**Why:** confirmation catches lost or wrong goods; "in transit" keeps the books truthful. Details are in `BUSINESS_RULES.md` (the in-transit handling is a proposal pending client agreement).
+**Why:** confirmation catches lost or wrong goods; "in transit" keeps the books truthful. Details are in `BUSINESS_RULES.md`. **IMPLEMENTED 2026-12-08 (Stage 4):** app `transfers`; stock leaves the sender on send (`transfer_out`), enters the receiver on confirmation (`transfer_in`), goes back on reject/cancel (`transfer_return`). In-transit is derived from pending transfers (C-7). The owner allowed Salesmen as well as Managers to send, receive, reject and cancel at their own branches; Accountants only view.
 
 ## D-14 Dashboard app and branch scoping
 **Why:** the home page will show numbers from many modules (sales, stock, dues), so it does not belong inside `branches`; a small `dashboard` app that only reads keeps `branches` about branches. Branch filtering is written once as a queryset method (`Branch.objects.visible_to(user)`) and every later model gets the same kind of method, so no view writes its own filter. **Alternative:** a filter in each view (rejected: forgetting it once leaks another branch's data).

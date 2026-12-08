@@ -1,8 +1,9 @@
-# Apec Water ERP - Stages 1 to 3
+# Apec Water ERP - Stages 1 to 4
 
 Branches, users with roles, login and a dashboard (Stage 1); products, categories,
 per-branch stock, opening stock, adjustments and stock history (Stage 2); suppliers,
-purchases and supplier payments with a company-wide supplier balance (Stage 3).
+purchases and supplier payments with a company-wide supplier balance (Stage 3); stock
+transfers between branches with receiver confirmation (Stage 4).
 
 ## Run it
 You need Python 3.12+ and PostgreSQL (16 or newer recommended).
@@ -59,6 +60,7 @@ classes in a template or in `tailwind/input.css`.
     dashboard/     home page after login (reads only)
     inventory/     categories, products, stock, stock movements; services.py changes stock
     purchasing/    suppliers, purchases, supplier payments and ledger; services.py
+    transfers/     stock transfers between branches; services.py
     templates/     HTML pages (templates/<app>/<page>.html)
     tailwind/      Tailwind source file (input.css); the build writes static/css/app.css
     static/        built CSS (do not edit app.css by hand)
@@ -77,3 +79,5 @@ classes in a template or in `tailwind/input.css`.
 - Opening stock once per branch and product; every adjustment needs a reason.
 - A purchase raises stock and what we owe in one transaction. Supplier balance = sum of ledger lines
   (company-wide). Purchases and payments are never edited; Owner/Manager reverse them with a reason.
+- A transfer takes stock out of the sender at once; it reaches the receiver only when the receiver
+  confirms. Rejected or cancelled transfers return the goods to the sender.

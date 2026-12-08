@@ -2,6 +2,14 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 4: stock transfers with receiver confirmation
+- **New app `transfers`** (migration `transfers/0001`; `inventory/0004` adds movement type `transfer_return`): `StockTransfer` (pending, received, rejected, cancelled) and `StockTransferItem`.
+- **`transfers/services.py`:** `send_transfer()` takes the goods out of the sender at once (in transit). `receive_transfer()` (receiving branch) adds them to the receiver. `reject_transfer()` (receiving branch) and `cancel_transfer()` (sending branch) need a reason and return the goods to the sender. The transfer row is locked, so it is decided only once. Stock moves only through `change_stock()`.
+- **Database rules:** different branches; the decision fields match the status; reject/cancel need a reason; item quantity > 0; one line per product.
+- **Who (owner, 2026-12-08):** Owner, Manager and Salesman send, receive, reject and cancel at their own branches; Accountants only view. Everyone sees the transfers of their own branches. Receiving is all or nothing.
+- **Pages:** Transfers (list with status filter, new with up to 8 lines, detail, receive, reject, cancel). Menu link for everyone.
+- 29 new tests (149 in total) pass on PostgreSQL 16, including receive and cancel at the same moment from two threads: exactly one succeeds.
+
 ## 2026-12-08 - Stage 3: suppliers, purchases and supplier payments
 - **New app `purchasing`** (migration `purchasing/0001`; `inventory/0003` adds the stock movement type "purchase reversal"): `Supplier` (shared), `Purchase` and `PurchaseItem`, `SupplierPayment`, `PurchaseReversal`, `SupplierPaymentReversal`, `SupplierLedgerEntry`.
 - **Company-wide supplier balance** (owner decision, D-19) = sum of ledger lines. Each line records its branch.
