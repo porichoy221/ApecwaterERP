@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Suppliers - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Suppliers</h1>
+    <a class="btn-primary" href="{% url 'purchasing_supplier_create' %}">New supplier</a>
+  </div>
+  <form method="get" class="mb-4 flex gap-2">
+    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search name or phone" class="max-w-sm">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Name</th><th>Phone</th><th class="num">We owe (BDT)</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for s in suppliers %}
+      <tr><td><a href="{% url 'purchasing_supplier' s.pk %}">{{ s.name }}</a></td><td>{{ s.phone|default:"-" }}</td>
+          <td class="num {% if s.balance > 0 %}font-semibold text-red-700{% endif %}">{{ s.balance }}</td>
+          <td>{% if s.is_active %}<span class="tag">Active</span>{% else %}<span class="tag-muted">Inactive</span>{% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="4">No suppliers yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

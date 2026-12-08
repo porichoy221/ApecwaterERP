@@ -1,6 +1,6 @@
 # Testing Guide
 
-**Status:** 73 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py` and `inventory/tests/` (models, services, views).
+**Status:** 120 tests exist and pass on PostgreSQL 16 (2026-12-08): `accounts/tests.py`, `branches/tests.py`, `dashboard/tests.py`, `inventory/tests/` and `purchasing/tests/`.
 
 ## Commands
 ```
@@ -44,6 +44,23 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Each role on each page (200/403/login) | permissions |
 | A salesman sees only own branch stock, even with `?branch=` of another | branch isolation |
 | Forms show friendly errors; product prices saved as exact Decimals | UI and money |
+| Pipe stock changes by 2.5 / 12.75 metres; half a piece, 3 decimals and `float` are refused | decimal quantities |
+| Minimum price required, not above selling price (form and database) | D-18 |
+| Every role sees buying, selling and minimum price | owner decision |
+
+## Stage 3 tests (all IMPLEMENTED, `purchasing/tests/`)
+| Test | Protects |
+|---|---|
+| Purchase raises its own branch's stock and the supplier balance; exact Decimal totals | PU-01, BR-03 |
+| "Paid now" lowers the balance; needs a method; overpaying saves nothing | PU-02 |
+| Empty purchase, duplicate product, half a piece, zero total, float cost, inactive supplier refused | validation |
+| Partial payments; any branch pays the company-wide balance; overpayment refused | D-19 |
+| Ledger lines match a worked example (1500, -500, 1500, -2500 -> 0) | ledger math |
+| Purchase reversal removes stock and debt; needs a reason; only once; refused if goods are gone | reversals |
+| Payment reversal restores the debt | reversals |
+| Role and branch checks in services and pages | permissions |
+| Purchases, payments and ledger lines can't be edited or deleted; ledger sign/link CHECKs | append-only |
+| Purchase form end to end (decimal metres, half-filled line, service error, other branch) | UI |
 
 ## What to test in every later stage
 | Kind | Example |

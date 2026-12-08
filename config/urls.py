@@ -6,5 +6,6 @@ urlpatterns = [
     path('accounts/', include('django.contrib.auth.urls')),  # login / logout / password change
     path('branches/', include('branches.urls')),
     path('inventory/', include('inventory.urls')),
+    path('purchases/', include('purchasing.urls')),
     path('', include('dashboard.urls')),
 ]

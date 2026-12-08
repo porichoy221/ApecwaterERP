@@ -1,5 +1,7 @@
 """Pages: who may open them, and that each branch sees only its own stock."""
 
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -112,12 +114,41 @@ class StockFormTests(TestCase):
         r = self.client.post(reverse('inventory_product_create'), {
             'code': 'RO-75', 'name': 'RO purifier 75G', 'category': self.category.pk,
             'model_name': 'ROES-PH75', 'unit': 'pcs', 'buying_price': '12500.50',
-            'selling_price': '16999.99', 'is_active': 'on'})
+            'selling_price': '16999.99', 'min_price': '15500.00', 'is_active': 'on'})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(str(Product.objects.get(code='RO-75').selling_price), '16999.99')
 
-    def test_salesman_does_not_see_buying_price(self):
-        self.client.force_login(self.sales_hb)
-        r = self.client.get(reverse('inventory_products'))
-        self.assertNotContains(r, '150.00')
-        self.assertContains(r, '250.00')
+    def test_salesman_and_accountant_see_buying_selling_and_minimum_price(self):
+        for user in (self.sales_hb, self.acc_hb):
+            self.client.force_login(user)
+            r = self.client.get(reverse('inventory_products'))
+            for price in ('150.00', '250.00', '200.00'):
+                self.assertContains(r, price)
+
+    def test_product_form_requires_minimum_price_not_above_selling(self):
+        self.client.force_login(self.owner)
+        data = {'code': 'X-1', 'name': 'X', 'category': self.category.pk, 'unit': 'pcs',
+                'buying_price': '10.00', 'selling_price': '20.00', 'is_active': 'on'}
+        r = self.client.post(reverse('inventory_product_create'), data)
+        self.assertEqual(r.status_code, 200)  # min_price missing
+        r = self.client.post(reverse('inventory_product_create'), {**data, 'min_price': '25.00'})
+        self.assertContains(r, 'cannot be higher than the selling price')
+        r = self.client.post(reverse('inventory_product_create'), {**data, 'min_price': '18.00'})
+        self.assertEqual(r.status_code, 302)
+
+    def test_adjust_form_accepts_decimal_metres_for_pipe(self):
+        services.enter_opening_stock(user=self.owner, branch=self.hb, product=self.pipe, quantity=50)
+        self.client.force_login(self.mgr_hb)
+        r = self.client.post(reverse('inventory_adjust'), {
+            'branch': self.hb.pk, 'product': self.pipe.pk,
+            'direction': 'remove', 'quantity': '2.5', 'reason': 'Cut for display'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(Stock.objects.get(branch=self.hb, product=self.pipe).quantity, Decimal('47.50'))
+
+    def test_adjust_form_refuses_half_a_piece(self):
+        services.enter_opening_stock(user=self.owner, branch=self.hb, product=self.product, quantity=5)
+        self.client.force_login(self.mgr_hb)
+        r = self.client.post(reverse('inventory_adjust'), {
+            'branch': self.hb.pk, 'product': self.product.pk,
+            'direction': 'remove', 'quantity': '0.5', 'reason': 'x'})
+        self.assertContains(r, 'not a whole number')

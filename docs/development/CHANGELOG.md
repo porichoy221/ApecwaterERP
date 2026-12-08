@@ -2,6 +2,25 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 3: suppliers, purchases and supplier payments
+- **New app `purchasing`** (migration `purchasing/0001`; `inventory/0003` adds the stock movement type "purchase reversal"): `Supplier` (shared), `Purchase` and `PurchaseItem`, `SupplierPayment`, `PurchaseReversal`, `SupplierPaymentReversal`, `SupplierLedgerEntry`.
+- **Company-wide supplier balance** (owner decision, D-19) = sum of ledger lines. Each line records its branch.
+- **`purchasing/services.py`:** `create_purchase()` saves the purchase, lines, stock increase (through `change_stock`) and ledger line in one transaction, with an optional "paid now" payment. `pay_supplier()` (partial payments, any branch, overpayment refused, supplier row locked). `reverse_purchase()` and `reverse_supplier_payment()` need a reason and the Owner or that branch's Manager. A purchase can't be reversed if its goods are no longer in stock.
+- **Database rules:** purchase total > 0; item quantity > 0, cost >= 0, one line per product; payment amount > 0; ledger amount != 0, its sign matches its type, and it points to exactly its purchase or payment; a reversal needs a reason and can happen once. Financial rows can't be edited or deleted (model and queryset refuse).
+- **Pages:** Purchases (list, new with up to 8 lines, detail, reverse), Suppliers (list with balance, new/edit, detail with ledger, pay, reverse payment). Menu: Purchases and Suppliers for Owner, Manager, Accountant.
+- `User.PURCHASE_ROLES`, `User.REVERSAL_ROLES`, `user.can_purchase`, `user.can_reverse`.
+- `python manage.py seed_demo_purchasing` (development only): demo suppliers.
+- **Recorded for Stage 5:** free items (SA-08, D-20) and the minimum price check (SA-07, D-18).
+- 38 new tests; 120 tests pass on PostgreSQL 16.
+
+## 2026-12-08 - Stage 2: owner's answers applied
+- **Decimal quantities** (migration `inventory/0002`): pipes are sold by the metre and some items by the litre, so `Stock.quantity`, `StockMovement.quantity_change` and `quantity_after` are now `Decimal(12,2)`. New units Metre and Litre. `services.clean_quantity()` keeps pieces, sets, boxes, packets and rolls whole numbers, refuses more than 2 decimals and refuses `float`.
+- **Minimum price** on every product (`Product.min_price`, required). Database CHECKs: >= 0 and not above the selling price. Sales (Stage 5) will refuse to sell below it. Existing products got 0 in the migration; set real values.
+- **Everyone sees buying, selling and minimum prices** (owner decision; before: buying price hidden from Salesmen and Accountants).
+- Accountants stay view-only for stock (owner confirmed).
+- `seed_demo_inventory`: minimum prices and a pipe sold by the metre.
+- 9 new tests; 82 tests pass on PostgreSQL 16.
+
 ## 2026-12-08 - Stage 2: products and inventory
 - **Tailwind CSS v4 added** (D-10 now IMPLEMENTED). Source `tailwind/input.css`; the built `static/css/app.css` is committed so servers and CI need no build tool. Build command in `README.md` ("Styling"). Stage 1 pages restyled; flash messages shown on every page.
 - **New app `inventory`** (migration `inventory/0001`): `Category`, `Product` (shared by all branches, no branch field), `Stock` (one row per branch and product) and `StockMovement` (append-only history).

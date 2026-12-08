@@ -16,21 +16,20 @@
   <div class="overflow-x-auto">
   <table class="data-table">
     <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Model</th><th>Unit</th>
-      <th class="num">Selling price</th>{% if user.can_edit_catalogue %}<th class="num">Buying price</th><th>Status</th><th></th>{% endif %}</tr></thead>
+      <th class="num">Buying price</th><th class="num">Selling price</th><th class="num">Minimum price</th>{% if user.can_edit_catalogue %}<th>Status</th><th></th>{% endif %}</tr></thead>
     <tbody>
     {% for p in products %}
       <tr>
         <td class="font-mono">{{ p.code }}</td><td>{{ p.name }}</td><td>{{ p.category }}</td>
         <td>{{ p.model_name|default:"-" }}</td><td>{{ p.get_unit_display }}</td>
-        <td class="num">{{ p.selling_price }}</td>
+        <td class="num">{{ p.buying_price }}</td><td class="num">{{ p.selling_price }}</td><td class="num">{{ p.min_price }}</td>
         {% if user.can_edit_catalogue %}
-          <td class="num">{{ p.buying_price }}</td>
           <td>{% if p.is_active %}<span class="tag">Active</span>{% else %}<span class="tag-muted">Inactive</span>{% endif %}</td>
           <td><a href="{% url 'inventory_product_edit' p.pk %}">Edit</a></td>
         {% endif %}
       </tr>
     {% empty %}
-      <tr><td colspan="9">No products found.</td></tr>
+      <tr><td colspan="10">No products found.</td></tr>
     {% endfor %}
     </tbody>
   </table>

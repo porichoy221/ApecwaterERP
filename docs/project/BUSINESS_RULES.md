@@ -1,6 +1,6 @@
 # Business Rules
 
-All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1) and section 2 rules 1, 2, 3, 4 and 5 (IMPLEMENTED, Stage 2: `inventory.services`, tested). Each is tagged:
+All rules below are **PLANNED** except section 10 (IMPLEMENTED, Stage 1), section 2 rules 1-5 (IMPLEMENTED, Stage 2: `inventory.services`, tested) and section 7 (IMPLEMENTED, Stage 3: `purchasing.services`, tested). Each is tagged:
 **[C]** = confirmed requirement. **[P]** = my proposed default, **PENDING CONFIRMATION** by the client.
 Build these rules in `services.py` files (see `CODING_STANDARDS.md`) and cover each with a test.
 
@@ -50,6 +50,11 @@ flowchart TD
 5. **[C]** A saved sale cannot be edited or cancelled by a salesman. Corrections use a *reversal* (section 9).
 6. **[P]** The unit cost of each item at the time of sale is copied onto the sale line, so later price changes never alter old profit.
 
+### Minimum price and free items (confirmed 2026-12-08, built in Stage 5)
+- **[C]** A sale line may not be priced below the product's minimum price (`Product.min_price`, D-18).
+- **[C]** Free item: any salesman may give an item free. The line keeps the normal price and gets a discount equal to it, so the line total is 0. Stock goes down as for any sale; the receipt shows the price, the discount, and "Free". No reason is required and there is no separate report. This is the one exception to the minimum-price rule (D-20).
+- **[P]** The free item's cost still counts in cost of goods sold, so profit reports show what free items cost.
+
 ## 5. Payments and the customer ledger
 - **[C]** Methods: Cash, bKash, Nagad, Rocket, Bank, Card. One sale can use several methods.
 - **[C]** Each branch keeps its own balance for a customer; the customer record itself is shared.
@@ -77,6 +82,10 @@ Worked example (customer X at branch A):
 ## 7. Purchases and suppliers
 - **[C]** A purchase increases the buying branch's stock and creates a supplier payable.
 - **[C]** Supplier payments may be partial; the supplier's outstanding balance is the sum of purchases minus payments.
+- **[C]** The balance is **company-wide**: one amount per supplier, which any branch may pay (owner, 2026-12-08; D-19). Each purchase and payment still records its branch (stock goes to that branch; the money leaves that branch's cash).
+- **[C]** A purchase, its items, the stock increase and the ledger line are saved in one transaction. Each line keeps its own unit cost.
+- **[P]** Paying more than is owed is refused (no supplier advance yet).
+- **[C]** Corrections are reversals with a reason, by the Owner or a Manager of that branch. Reversing a purchase takes its stock back out; refused if the goods are no longer in stock. Reversing a paid purchase can leave a negative balance (the supplier owes us).
 
 ## 8. Expenses, profit, cash closing
 - **[C]** Expense fields: amount, category, date, branch (or Head Office), payment method, description.

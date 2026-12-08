@@ -26,7 +26,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Products and inventory
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| PR-01 | Products and categories; models, units, quantity variations, prices | Confirmed | IMPLEMENTED (code, model, unit, prices; tested). "Quantity variations" (e.g. 5 L vs 20 L) are separate products for now: PENDING CONFIRMATION |
+| PR-01 | Products and categories; models, units, quantity variations, prices | Confirmed | IMPLEMENTED (code, model, unit incl. metre/litre, buying/selling/minimum prices; tested). "Quantity variations" (e.g. 5 L vs 20 L) are separate products for now: PENDING CONFIRMATION |
 | PR-02 | Branch-wise stock; opening stock entry | Confirmed | IMPLEMENTED (once per branch and product; tested) |
 | PR-03 | Stock movement history | Confirmed | IMPLEMENTED (append-only `StockMovement`, history page; tested) |
 | PR-04 | Purchases increase stock, sales decrease it | Confirmed | PLANNED (Stages 3 and 5; they will call `change_stock()`) |
@@ -37,8 +37,9 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Purchases and suppliers
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| PU-01 | Supplier management, purchase records, history | Confirmed | PLANNED |
-| PU-02 | Partial supplier payments and outstanding balances | Confirmed | PLANNED |
+| PU-01 | Supplier management, purchase records, history | Confirmed | IMPLEMENTED (Stage 3; tested) |
+| PU-02 | Partial supplier payments and outstanding balances | Confirmed | IMPLEMENTED (company-wide balance, D-19; tested) |
+| PU-03 | One balance per supplier for the whole company; any branch may pay it | Confirmed (owner, 2026-12-08) | IMPLEMENTED (D-19; tested) |
 
 ## Customers, sales, payments
 | ID | Requirement | Req | Build |
@@ -49,6 +50,8 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | SA-04 | Customer purchase history | Confirmed | PLANNED |
 | SA-05 | Stock validated before a sale completes | Confirmed | PLANNED |
 | SA-06 | Two-copy receipt, printed only when requested | Confirmed | PLANNED |
+| SA-07 | Every product has a fixed minimum price; a sale may not go below it | Confirmed (owner, 2026-12-08) | PLANNED (Stage 5; `Product.min_price` IMPLEMENTED in Stage 2), D-18 |
+| SA-08 | Free items: any salesman may give an item free; stock goes down; the receipt shows the normal price and a discount of the same amount; no reason required; no separate report | Confirmed (owner, 2026-12-08) | PLANNED (Stage 5), D-20 |
 | PA-01 | Methods: Cash, bKash, Nagad, Rocket, Bank, Card | Confirmed | PLANNED |
 | PA-02 | Several payment methods in one sale | Confirmed | PLANNED |
 | PA-03 | Partial payments; customer due and advance | Confirmed | PLANNED |
@@ -110,7 +113,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | C-3 | Tailwind CSS vs plain CSS | **Resolved:** Tailwind CSS (owner's technology list). Add it before building many pages (`DECISIONS.md` D-10). |
 | C-4 | Django's default `createsuperuser` skips model validation and gives the default role | Provide a safe way to create the first Owner (`PERMISSIONS.md`). Found while prototyping Stage 1. **IMPLEMENTED 2026-12-08:** `accounts.models.AppUserManager` makes `createsuperuser` create an Owner, and the database constraint `non_owner_must_have_branch` rejects any non-owner without a branch. |
 | C-5 | `DEBUG` and `SECRET_KEY` fallbacks | Production must fail to start if they are missing (`SECURITY_GUIDE.md`). **Resolved 2026-12-08:** DEBUG defaults to off; no fallback secret key. |
-| C-6 | Which tables carry a `branch` | Data that belongs to one branch (stock, sales, payments, ledger lines, expenses, cash closings, transfers) has a `branch` foreign key. Shared master data has no branch: `Category`, `Product`, `Customer`, `Supplier` (PENDING CONFIRMATION: are supplier balances per branch?). Settle supplier balances before Stage 3. |
+| C-6 | Which tables carry a `branch` | Data that belongs to one branch (stock, sales, payments, ledger lines, expenses, cash closings, transfers) has a `branch` foreign key. Shared master data has no branch: `Category`, `Product`, `Customer`, `Supplier`. **Resolved 2026-12-08:** supplier balances are company-wide (D-19); purchases and payments still record their branch. |
 | C-7 | Where "in transit" stock lives during a transfer | `Stock` holds only per-branch quantities. Decide before Stage 4: e.g. derive in-transit from pending `StockTransfer` rows (no extra stock table). |
 | C-8 | Invoice numbers without duplicates | `<branch code>-<running number>` needs a per-branch counter row locked with `select_for_update()` inside the sale transaction, plus `unique=True` as the last guard. Decide before Stage 5. |
 | C-9 | "Allocations never exceed the payment" | A database constraint cannot sum several rows; enforce it in the payment service (inside the transaction) and test it. |
@@ -127,5 +130,8 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 8. **Cash closing:** is opening cash the previous day's counted cash? Who signs it off?
 9. ~~**Manager scope:** one branch or several?~~ **Answered 2026-12-08: several** (D-16).
 10. **Launch date:** not recorded anywhere; the roadmap uses relative weeks until it is fixed.
-11. **Quantities:** is anything sold by metre or litre (would need decimal quantities, `DECISIONS.md` D-17)? "Quantity variations" in PR-01: separate products (current), or variants of one product?
-12. **Who sees buying prices:** currently Owner and Manager only.
+11. **Quantities:** Resolved 2026-12-08: pipes by the metre, tanks in litres; decimal quantities added (D-17). Still open: is a tank *sold* by the litre, or sold as one piece whose size is in litres? "Quantity variations" in PR-01: separate products (current), or variants of one product?
+12. **Who sees buying prices:** Resolved 2026-12-08: everyone.
+13. **Minimum price** (D-18): may an Owner or Manager override it on one sale?
+14. **Supplier advance:** paying a supplier more than we owe is refused for now. Is advance payment to suppliers needed?
+15. **VAT on purchases:** not recorded yet (see question 1).

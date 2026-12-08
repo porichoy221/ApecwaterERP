@@ -27,6 +27,8 @@ class ProductListView(RoleRequiredMixin, ListView):
 
     def get_queryset(self):
         qs = Product.objects.select_related('category')
+        # Everyone sees buying, selling and minimum prices (owner, 2026-12-08);
+        # only catalogue editors see inactive products.
         if not self.request.user.can_edit_catalogue:
             qs = qs.filter(is_active=True)
         q = self.request.GET.get('q', '').strip()
@@ -157,7 +159,7 @@ class StockChangeView(RoleRequiredMixin, FormView):
         messages.success(
             self.request,
             f'{movement.get_movement_type_display()} saved: {movement.product.code} at '
-            f'{movement.branch} is now {movement.quantity_after}.')
+            f'{movement.branch} is now {movement.quantity_after.normalize():f}.')
         return redirect(f"{reverse_lazy('inventory_movements')}?branch={movement.branch_id}")
 
 

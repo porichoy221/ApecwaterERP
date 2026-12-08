@@ -39,14 +39,24 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 ## Stage 2 as built (IMPLEMENTED, tested)
 | Page / action | Owner | Manager | Accountant | Salesman |
 |---|---|---|---|---|
-| Products list (selling price) | all | all | all | all |
-| Buying price shown | yes | yes | no | no |
+| Products list with buying, selling and minimum price | all | all | all | all |
 | New/edit product and category | yes | yes | 403 | 403 |
 | Stock and stock history | all branches | own branches (main + extra) | own branch | own branch |
 | Opening stock, adjustment | any branch | own branches only | 403 | 403 |
 
 - Role groups: `User.CATALOGUE_EDIT_ROLES`, `User.STOCK_CHANGE_ROLES`. The stock service checks role **and** branch again (`check_can_change_stock`).
-- **Differs from the proposed matrix (PENDING CONFIRMATION):** the matrix lets an Accountant enter opening stock/adjustments "with approval". There is no approval workflow yet, so Accountants can only view for now. Hiding the buying price from Salesmen and Accountants is also a default to confirm with the client.
+- **Differs from the proposed matrix (confirmed by the owner 2026-12-08):** Accountants only view stock; there is no approval workflow yet. Everyone sees buying prices (owner decision).
+
+## Stage 3 as built (IMPLEMENTED, tested)
+| Page / action | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Suppliers, purchases, supplier ledger (view) | all | all (company-wide, D-19) | all (company-wide) | 403 |
+| New/edit supplier | yes | yes | yes | 403 |
+| New purchase, pay supplier | any branch | own branches | own branch | 403 |
+| Reverse purchase or payment (reason required) | any branch | own branches | 403 | 403 |
+
+- Role groups: `User.PURCHASE_ROLES`, `User.REVERSAL_ROLES`; the services check role and branch again.
+- **Differs from the proposed matrix:** "A" (approve) for purchases has no workflow yet; the Owner sees everything and can reverse.
 
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.

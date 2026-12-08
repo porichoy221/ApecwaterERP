@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}New purchase - Apec Water{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="panel">
+  <h1 class="page-title">New purchase</h1>
+  <p class="mb-4 text-sm text-slate-600">Saving adds the goods to the branch stock and the total to what the company owes the supplier. A saved purchase cannot be edited; a Manager or the Owner can reverse it with a reason.</p>
+  {% if form.non_field_errors %}<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% for field in form %}
+      <div>{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>
+    {% endfor %}
+  </div>
+</div>
+<div class="panel">
+  <h2 class="mb-1 text-lg font-semibold">Items</h2>
+  <p class="mb-3 text-sm text-slate-600">Fill one line per product; leave unused lines empty. Decimals only for metre/litre products.</p>
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="mb-3 text-sm text-red-700">{{ formset.non_form_errors }}</div>{% endif %}
+  <table class="data-table">
+    <thead><tr><th>Product</th><th class="w-40">Quantity</th><th class="w-40">Unit cost (BDT)</th></tr></thead>
+    <tbody>
+    {% for f in formset %}
+      <tr><td>{{ f.product }}{{ f.non_field_errors }}{{ f.product.errors }}</td><td>{{ f.quantity }}{{ f.quantity.errors }}</td><td>{{ f.unit_cost }}{{ f.unit_cost.errors }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="mt-4 flex gap-2">
+    <button class="btn-primary" type="submit">Save purchase</button>
+    <a class="btn" href="{% url 'purchasing_purchases' %}">Cancel</a>
+  </div>
+</div>
+</form>
+{% endblock %}

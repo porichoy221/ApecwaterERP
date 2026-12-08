@@ -45,6 +45,12 @@ class Product(models.Model):
         BOX = 'box', 'Box'
         PACKET = 'pkt', 'Packet'
         ROLL = 'roll', 'Roll'
+        METRE = 'm', 'Metre'
+        LITRE = 'l', 'Litre'
+
+    # Units that can be sold in parts (2.5 metres of pipe). Every other unit
+    # is counted in whole numbers; `services.change_stock()` checks this.
+    FRACTIONAL_UNITS = (Unit.METRE, Unit.LITRE)
 
     code = models.CharField(
         max_length=30, unique=True,
@@ -66,6 +72,12 @@ class Product(models.Model):
         max_digits=12, decimal_places=2, validators=[MinValueValidator(0)],
         help_text="Normal selling price in BDT.",
     )
+    # Owner rule (2026-12-08): every product has a fixed minimum price. Sales
+    # (Stage 5) will refuse to sell below it.
+    min_price = models.DecimalField(
+        'minimum price', max_digits=12, decimal_places=2, validators=[MinValueValidator(0)],
+        help_text="Lowest price this product may ever be sold for, in BDT.",
+    )
     is_active = models.BooleanField(default=True, help_text="Untick instead of deleting.")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -73,12 +85,20 @@ class Product(models.Model):
     class Meta:
         ordering = ['name']
         constraints = [
+            models.CheckConstraint(condition=Q(min_price__gte=0), name='product_min_price_not_negative'),
+            models.CheckConstraint(condition=Q(min_price__lte=models.F('selling_price')),
+                                   name='product_min_price_not_above_selling_price'),
             models.CheckConstraint(condition=Q(buying_price__gte=0), name='product_buying_price_not_negative'),
             models.CheckConstraint(condition=Q(selling_price__gte=0), name='product_selling_price_not_negative'),
         ]
 
     def __str__(self):
         return f'{self.code} - {self.name}'
+
+    @property
+    def allows_fractions(self):
+        """True for products sold by metre or litre (quantities like 2.5)."""
+        return self.unit in self.FRACTIONAL_UNITS
 
 
 class StockQuerySet(models.QuerySet):
@@ -99,8 +119,9 @@ class Stock(models.Model):
 
     branch = models.ForeignKey('branches.Branch', on_delete=models.PROTECT, related_name='stock_rows')
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name='stock_rows')
-    # Whole units for now (PENDING CONFIRMATION: is anything sold by metre/litre?).
-    quantity = models.IntegerField(default=0)
+    # Decimal because pipes are sold by the metre and some items by the litre
+    # (owner, 2026-12-08). Pieces must still be whole numbers: the service checks.
+    quantity = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     updated_at = models.DateTimeField(auto_now=True)
 
     objects = StockQuerySet.as_manager()
@@ -144,6 +165,7 @@ class StockMovement(models.Model):
         ADJUSTMENT = 'adjustment', 'Adjustment'
         # Used by later stages (purchases, transfers, sales, returns):
         PURCHASE = 'purchase', 'Purchase'
+        PURCHASE_REVERSAL = 'purchase_reversal', 'Purchase reversal'
         TRANSFER_OUT = 'transfer_out', 'Transfer out'
         TRANSFER_IN = 'transfer_in', 'Transfer in'
         SALE = 'sale', 'Sale'
@@ -152,8 +174,10 @@ class StockMovement(models.Model):
     branch = models.ForeignKey('branches.Branch', on_delete=models.PROTECT, related_name='stock_movements')
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name='stock_movements')
     movement_type = models.CharField(max_length=20, choices=Type.choices)
-    quantity_change = models.IntegerField(help_text="Positive = stock in, negative = stock out.")
-    quantity_after = models.IntegerField(help_text="Branch stock of this product right after this movement.")
+    quantity_change = models.DecimalField(
+        max_digits=12, decimal_places=2, help_text="Positive = stock in, negative = stock out.")
+    quantity_after = models.DecimalField(
+        max_digits=12, decimal_places=2, help_text="Branch stock of this product right after this movement.")
     reason = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='stock_movements')
@@ -188,4 +212,4 @@ class StockMovement(models.Model):
         raise ValidationError('Stock movements cannot be deleted. Record a new adjustment instead.')
 
     def __str__(self):
-        return f'{self.get_movement_type_display()} {self.quantity_change:+d} {self.product.code} @ {self.branch}'
+        return f'{self.get_movement_type_display()} {self.quantity_change:+} {self.product.code} @ {self.branch}'
