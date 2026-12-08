@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Employees - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Employees</h1>
+    <a class="btn-primary" href="{% url 'employees_create' %}">New employee</a>
+  </div>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Name</th><th>Designation</th><th>Branch</th><th>Phone</th><th class="num">Monthly salary</th><th></th></tr></thead>
+    <tbody>
+    {% for e in employees %}
+      <tr><td><a href="{% url 'employees_detail' e.pk %}">{{ e.name }}</a></td><td>{{ e.designation }}</td><td>{{ e.place }}</td>
+          <td>{{ e.phone }}</td><td class="num">{{ e.monthly_salary }}</td><td>{% if not e.is_active %}<span class="tag-muted">Inactive</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6">No employees yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

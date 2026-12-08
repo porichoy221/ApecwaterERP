@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Close the day - Apec Water{% endblock %}
+{% block content %}
+<div class="panel max-w-3xl">
+  <h1 class="page-title">Close the day</h1>
+  <p class="mb-4 text-sm text-slate-600">Count the physical cash in the drawer and enter it. The system works out what it expects from everything recorded since the last closing. A difference is saved as it is, never hidden. A closed day cannot be changed; anything entered later counts in the next closing.</p>
+  {% if branches|length > 1 %}
+  <p class="mb-3 text-sm">Branch: {% for b in branches %}<a class="{% if b == branch %}tag{% else %}tag-muted{% endif %}" href="?branch={{ b.pk }}">{{ b }}</a> {% endfor %}</p>
+  {% endif %}
+  {% if preview %}
+    <h2 class="mb-2 font-semibold">{{ branch }}: since {% if preview.previous %}the closing of {{ preview.previous.date|date:"d M Y" }}{% else %}the start of today (first closing){% endif %}</h2>
+    {% with c=preview %}{% include 'expenses/_cash_table.html' %}{% endwith %}
+    {% if not preview.previous %}<p class="help mt-1">First closing: the opening cash you enter below is added to the expected cash.</p>{% endif %}
+  {% endif %}
+  <form method="post" class="mt-4 space-y-4">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+      {% if field.name != 'opening_cash' or not preview.previous %}
+      <div>{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>
+      {% endif %}
+    {% endfor %}
+    <div class="flex gap-2"><button class="btn-primary" type="submit">Close the day</button><a class="btn" href="{% url 'closing_list' %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

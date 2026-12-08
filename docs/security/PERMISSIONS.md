@@ -96,6 +96,17 @@ Legend: V view, C create, A approve/confirm, R reverse (with reason), - none. "o
 
 - Owner answer 2026-12-08: a salesman's return needs Owner/Manager approval. Services check role and branch again (`check_can_request_return`, `check_can_approve_return`).
 
+## Stage 8 as built (IMPLEMENTED, tested)
+| Page / action | Owner | Manager | Accountant | Salesman |
+|---|---|---|---|---|
+| Expenses: view, enter (counts at once) | all | own branches | own branch | 403 |
+| Head Office expenses and employees | yes | if they can see the head branch | if at the head branch | 403 |
+| Reverse an expense (reason) | any | own branches | 403 | 403 |
+| Employees: view, add, edit | all | own branches | own branch | 403 |
+| Cash closing: view, close the day | all | own branches | own branch | own branch |
+
+- Owner answers 2026-12-08: no expense approval; salesmen may close the day. Services check role and branch again.
+
 ## Pitfalls to avoid (found while prototyping Stage 1; the prototype was discarded)
 - Django's default `createsuperuser` creates a user with the **default role** and runs no model validation. In the prototype this produced an admin with role Salesman and no branch, who got 403 on Owner pages. **Fixed 2026-12-08:** `createsuperuser` now creates an Owner, and the database rejects a non-owner without a branch.
 - A manager with no branch sees an empty list, not an error: validate that branch is set.

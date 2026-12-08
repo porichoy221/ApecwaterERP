@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Expense #{{ expense.pk }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel max-w-3xl">
+  <h1 class="page-title">Expense #{{ expense.pk }} {% if expense.is_reversed %}<span class="tag-muted">Reversed</span>{% endif %}</h1>
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+    <dt class="text-slate-500">Branch</dt><dd>{{ expense.place }}</dd>
+    <dt class="text-slate-500">Category</dt><dd>{{ expense.category }}</dd>
+    {% if expense.employee %}<dt class="text-slate-500">Employee</dt><dd><a href="{% url 'employees_detail' expense.employee_id %}">{{ expense.employee }}</a></dd>{% endif %}
+    <dt class="text-slate-500">Amount</dt><dd class="font-semibold">{{ expense.amount }} BDT</dd>
+    <dt class="text-slate-500">Date</dt><dd>{{ expense.spent_on|date:"d M Y" }}</dd>
+    <dt class="text-slate-500">Paid by</dt><dd>{{ expense.get_method_display }}</dd>
+    <dt class="text-slate-500">Description</dt><dd>{{ expense.description|default:"-" }}</dd>
+    <dt class="text-slate-500">Entered by</dt><dd>{{ expense.created_by }}, {{ expense.created_at|date:"d M Y H:i" }}</dd>
+    {% if expense.is_reversed %}<dt class="text-slate-500">Reversed by</dt><dd>{{ expense.reversal.created_by }}, {{ expense.reversal.created_at|date:"d M Y H:i" }}: {{ expense.reversal.reason }}</dd>{% endif %}
+  </dl>
+  {% if can_reverse %}
+  <form method="post" action="{% url 'expenses_reverse' expense.pk %}" class="mt-4 space-y-2">{% csrf_token %}{{ reason_form.reason.label_tag }}{{ reason_form.reason }}<button class="btn" type="submit">Reverse (entered by mistake)</button></form>
+  {% endif %}
+</div>
+{% endblock %}

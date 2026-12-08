@@ -1,6 +1,6 @@
 # Database Design
 
-Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Customer and sales models are IMPLEMENTED (Stage 5, migrations `customers/0001`, `sales/0001`). Return models are IMPLEMENTED (Stage 7, migration `sales/0002_returns`). Everything else under "Business models" is PLANNED.
+Status: `Branch` and `User` are IMPLEMENTED (migrations `branches/0001`, `accounts/0001`-`0003`). `Category`, `Product`, `Stock` and `StockMovement` are IMPLEMENTED (Stage 2, migrations `inventory/0001`-`0002`). The purchasing models are IMPLEMENTED (Stage 3, migration `purchasing/0001`). The transfer models are IMPLEMENTED (Stage 4, migration `transfers/0001`; `inventory/0004` adds the movement type `transfer_return`). Customer and sales models are IMPLEMENTED (Stage 5, migrations `customers/0001`, `sales/0001`). Return models are IMPLEMENTED (Stage 7, migration `sales/0002_returns`). Expense, employee and cash-closing models are IMPLEMENTED (Stage 8, migrations `expenses/0001`-`0002`). Everything else under "Business models" is PLANNED.
 
 ## Foundation models (IMPLEMENTED)
 
@@ -158,8 +158,11 @@ erDiagram
 | `PaymentAllocation` | IMPLEMENTED, see above | |
 | `LedgerEntry` | IMPLEMENTED as `CustomerLedgerEntry`, see above | |
 | `SaleReturn`, `SaleReturnItem` | IMPLEMENTED (Stage 7), see above | |
-| `ExpenseCategory`, `Expense` | Branch or Head Office expenses with payment method | |
-| `CashClosing` | Daily expected vs counted cash per branch | unique (branch, date) |
+| `ExpenseCategory` | IMPLEMENTED: name (unique), needs_employee, is_active; 8 categories added by migration | |
+| `Employee` | IMPLEMENTED: name, phone, designation, branch (null = Head Office), monthly_salary, joined_on, is_active | salary >= 0; never deleted |
+| `Expense` | IMPLEMENTED: branch (null = Head Office), category, amount, spent_on, method, description, employee (salary/bonus), created_by, created_at | amount > 0; never edited or deleted |
+| `ExpenseReversal` | IMPLEMENTED: expense (one-to-one), reason, created_by, created_at | reason not empty |
+| `CashClosing` | IMPLEMENTED: branch, date, opening_cash, cash_received, cash_refunds, cash_expenses, cash_supplier_payments, expected_cash, counted_cash, difference, note, period_start, closed_at, closed_by | unique (branch, date); expected and difference add up; never changed |
 | `AuditLog` | Who did what, when, to which record, and why | append-only |
 | `Employee` (**PENDING CONFIRMATION**) | Only if full employee records are needed | |
 

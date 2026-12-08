@@ -118,6 +118,17 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | Two returns of the last unit at once: only one succeeds (fails without the sale row lock) | concurrency |
 | Pages: approve flow, reject reason, errors shown, who can open, due shown on list/invoice/account | permissions, D-25 |
 
+## Stage 8 tests (all IMPLEMENTED, `expenses/tests/test_expenses.py`)
+| Test | Protects |
+|---|---|
+| Categories exist; salary needs an active employee of the same branch | EX-01, EX-06 |
+| Every expense role enters; salesmen cannot; only own branches | permissions |
+| Head Office expenses only for the Owner and head-branch staff | EX-03, D-26 |
+| Amount, date and method checked; expenses never changed or deleted; reversal by Owner/Manager with a reason, once | rule 4 |
+| Expected cash counts only this branch's cash since the last closing (sales, dues, refunds, expenses, supplier payments; reversals give cash back) | EX-05, D-26 |
+| Opening = previous counted; first needs opening; one closing per day, in order, not in the future; closed day unchangeable; CHECKs | EX-05 |
+| Pages: salesman closes the day but has no expense pages; accountant adds employee and pays salary; other branch hidden | permissions |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

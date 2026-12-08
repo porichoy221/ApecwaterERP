@@ -1,0 +1,10 @@
+<table class="data-table max-w-lg">
+  <tbody>
+    <tr><td>Opening cash</td><td class="num">{{ c.opening_cash }}</td></tr>
+    <tr><td>+ Cash received from customers</td><td class="num">{{ c.cash_received }}</td></tr>
+    <tr><td>- Cash given back for returns</td><td class="num">{{ c.cash_refunds }}</td></tr>
+    <tr><td>- Cash expenses (incl. salaries)</td><td class="num">{{ c.cash_expenses }}</td></tr>
+    <tr><td>- Cash paid to suppliers</td><td class="num">{{ c.cash_supplier_payments }}</td></tr>
+    <tr><td class="font-semibold">Expected cash in the drawer</td><td class="num font-semibold">{{ c.expected_cash }}</td></tr>
+  </tbody>
+</table>

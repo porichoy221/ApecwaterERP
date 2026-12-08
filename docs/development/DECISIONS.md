@@ -120,3 +120,22 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 - A report of damaged items.
 - A refund of credit already kept as an advance. The credit is used on a later sale.
 - Cash-closing use of refunds (Stage 8 will count `SaleReturn.refunded` by method).
+
+## D-26 Expenses, employees and daily cash closing
+**Decisions (owner, 2026-12-08), built in Stage 8:**
+1. Expenses can be for a branch or for the Head Office.
+2. An expense counts at once, with no approval, whoever enters it.
+3. Opening cash = the previous closing's counted cash.
+4. The Owner, or a Manager, Accountant or Salesman of the branch, closes the day.
+5. Each salary is linked to an employee record.
+
+**How:**
+- **Head Office** = `Expense.branch` (and `Employee.branch`) left empty (C-10). Only the Owner, and expense staff who can see the head branch, see or enter it.
+- **Who enters:** expenses and employees: Owner, Manager and Accountant. Reversing an expense: Owner or Manager, with a reason. Expenses are never edited or deleted.
+- **Salaries:** the category "Salary/bonus" has `needs_employee`. A salary expense must name an active employee of the same branch. The employee page lists every salary paid.
+- **Cash closing:** counts physical **cash** only: customer cash payments (not return credits), cash refunds of approved returns, cash expenses and cash supplier payments, minus reversals of those. Everything is counted from the previous closing's save time to now, so an entry made after a day is closed counts in the next closing and is never lost. The branch row is locked while closing, so two closings can't run at once. Database CHECKs make the expected cash and the difference add up.
+
+**Not built:**
+- Automatic payroll (monthly salary sheets).
+- A breakdown of bKash, bank and other methods in the closing.
+- Reopening a closed day.

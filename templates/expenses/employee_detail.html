@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ employee.name }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel max-w-3xl">
+  <div class="mb-3 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">{{ employee.name }}{% if not employee.is_active %} <span class="tag-muted">Inactive</span>{% endif %}</h1>
+    <a class="btn" href="{% url 'employees_edit' employee.pk %}">Edit</a>
+    <a class="btn-primary" href="{% url 'expenses_create' %}">Pay salary / bonus</a>
+  </div>
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+    <dt class="text-slate-500">Designation</dt><dd>{{ employee.designation|default:"-" }}</dd>
+    <dt class="text-slate-500">Branch</dt><dd>{{ employee.place }}</dd>
+    <dt class="text-slate-500">Phone</dt><dd>{{ employee.phone|default:"-" }}</dd>
+    <dt class="text-slate-500">Monthly salary</dt><dd>{{ employee.monthly_salary }}</dd>
+    <dt class="text-slate-500">Joined</dt><dd>{{ employee.joined_on|date:"d M Y"|default:"-" }}</dd>
+  </dl>
+</div>
+<div class="panel max-w-3xl">
+  <h2 class="mb-2 font-semibold">Salaries and bonuses paid</h2>
+  <table class="data-table">
+    <thead><tr><th>Date</th><th>Method</th><th>Description</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+    {% for s in salaries %}<tr><td><a href="{% url 'expenses_detail' s.pk %}">{{ s.spent_on|date:"d M Y" }}</a></td><td>{{ s.get_method_display }}</td><td>{{ s.description }}</td>
+      <td class="num">{% if s.is_reversed %}<s>{{ s.amount }}</s> <span class="tag-muted">Reversed</span>{% else %}{{ s.amount }}{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4">Nothing paid yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

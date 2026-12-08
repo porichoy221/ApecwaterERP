@@ -102,8 +102,9 @@ IMPLEMENTED (Stage 7, `sales.services.create_return()`, tested; owner answers 20
 - **[P]** Gross profit = net sales (after discounts and returns) - cost of goods sold.
 - **[P]** Net profit = gross profit - expenses in the period.
 - **PENDING CONFIRMATION:** how cost of goods sold is calculated (average, latest or FIFO).
-- **[C]** Daily cash closing per branch. **[P]** Expected cash = opening cash + cash received from customers - cash expenses - cash paid to suppliers - cash refunds. The manager enters the counted cash; the difference is recorded, not hidden.
-- **[C]** Salary payments are expenses in the salary category.
+- **[C]** Expenses are for a branch or the Head Office (no branch). They count at once, whoever enters them (owner, 2026-12-08: no approval). A mistake is reversed by an Owner or Manager with a reason. IMPLEMENTED (Stage 8).
+- **[C]** Daily cash closing per branch (IMPLEMENTED, Stage 8, D-26). Expected cash = opening cash + cash received from customers - cash refunds - cash expenses - cash paid to suppliers, counting only physical cash recorded since the previous closing (reversals give cash back). Opening cash = the previous closing's counted cash; the first closing takes it by hand. The Owner, or a Manager, Accountant or Salesman of the branch enters the counted cash; the difference is saved, not hidden. One closing per branch per day, in order; a closed day cannot be changed.
+- **[C]** Salary payments are expenses in the "Salary/bonus" category, each linked to an employee record (owner, 2026-12-08).
 - **PENDING CONFIRMATION:** VAT on sales and purchases.
 
 ## 9. Corrections, deletion and audit

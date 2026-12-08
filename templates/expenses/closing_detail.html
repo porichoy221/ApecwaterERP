@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Cash closing {{ closing.branch }} {{ closing.date }} - Apec Water{% endblock %}
+{% block content %}
+<div class="panel max-w-3xl">
+  <h1 class="page-title">Cash closing: {{ closing.branch }}, {{ closing.date|date:"d M Y" }}</h1>
+  <p class="mb-3 text-sm text-slate-600">Counts everything recorded from {{ closing.period_start|date:"d M Y H:i" }} to {{ closing.closed_at|date:"d M Y H:i" }}. Closed by {{ closing.closed_by }}.</p>
+  {% with c=closing %}{% include 'expenses/_cash_table.html' %}{% endwith %}
+  <table class="data-table mt-3 max-w-lg"><tbody>
+    <tr><td>Counted cash</td><td class="num">{{ closing.counted_cash }}</td></tr>
+    <tr><td class="font-semibold">Difference (counted - expected)</td><td class="num font-semibold {% if closing.difference < 0 %}text-red-700{% elif closing.difference > 0 %}text-emerald-700{% endif %}">{{ closing.difference }}</td></tr>
+  </tbody></table>
+  {% if closing.note %}<p class="mt-3 text-sm">Note: {{ closing.note }}</p>{% endif %}
+</div>
+{% endblock %}
