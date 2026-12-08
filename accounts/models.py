@@ -45,6 +45,11 @@ class User(AbstractUser):
     # branches' sales and customers.
     SALES_ROLES = (Role.OWNER, Role.MANAGER, Role.SALESMAN)
     PAYMENT_ROLES = (Role.OWNER, Role.MANAGER, Role.ACCOUNTANT, Role.SALESMAN)
+    # Stage 8 (owner, 2026-12-08): expenses and employees (no approval
+    # needed); daily cash closing also by salesmen. Reversing an expense:
+    # REVERSAL_ROLES.
+    EXPENSE_ROLES = (Role.OWNER, Role.MANAGER, Role.ACCOUNTANT)
+    CLOSING_ROLES = (Role.OWNER, Role.MANAGER, Role.ACCOUNTANT, Role.SALESMAN)
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SALESMAN)
     branch = models.ForeignKey(
@@ -135,6 +140,23 @@ class User(AbstractUser):
     @property
     def can_receive_payment(self):
         return self.role in self.PAYMENT_ROLES
+
+    @property
+    def can_handle_expenses(self):
+        return self.role in self.EXPENSE_ROLES
+
+    @property
+    def can_close_cash(self):
+        return self.role in self.CLOSING_ROLES
+
+    def can_work_at_head_office(self):
+        """Head Office expenses (no branch): the Owner, or expense staff
+        who can see the head branch."""
+        if self.can_see_all_branches:
+            return True
+        from branches.models import Branch
+        return self.can_handle_expenses and Branch.objects.filter(
+            pk__in=self.visible_branch_ids(), is_head=True).exists()
 
     @property
     def can_view_branch_list(self):

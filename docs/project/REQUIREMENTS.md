@@ -74,12 +74,12 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 ## Expenses and accounting
 | ID | Requirement | Req | Build |
 |---|---|---|---|
-| EX-01 | Expense categories: rent, salary/bonus, utilities, transport, marketing, supplies, maintenance, misc | Confirmed | PLANNED |
-| EX-02 | Each expense: amount, category, date, branch, payment method, description | Confirmed | PLANNED |
-| EX-03 | Branch expenses and Head Office expenses | Confirmed | PLANNED |
+| EX-01 | Expense categories: rent, salary/bonus, utilities, transport, marketing, supplies, maintenance, misc | Confirmed | IMPLEMENTED (Stage 8; more in the admin) |
+| EX-02 | Each expense: amount, category, date, branch, payment method, description | Confirmed | IMPLEMENTED (Stage 8, tested) |
+| EX-03 | Branch expenses and Head Office expenses | Confirmed | IMPLEMENTED (Head Office = no branch, D-26) |
 | EX-04 | Gross profit, net profit | Confirmed | PLANNED |
-| EX-05 | Daily cash closing | Confirmed | PLANNED |
-| EX-06 | Employee salary payments | Confirmed | PLANNED |
+| EX-05 | Daily cash closing | Confirmed | IMPLEMENTED (Stage 8, tested), D-26 |
+| EX-06 | Employee salary payments, each linked to an employee record (owner, 2026-12-08) | Confirmed | IMPLEMENTED (Stage 8, tested); no automatic payroll |
 | EX-07 | Balance Sheet | Deferred | Not planned for MVP |
 | EX-08 | VAT | **Resolved 2026-12-08:** VAT is included in product prices; no separate VAT line | IMPLEMENTED (receipts say "VAT included"), D-21 |
 
@@ -119,7 +119,7 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 | C-7 | Where "in transit" stock lives during a transfer | `Stock` holds only per-branch quantities. **Resolved (Stage 4):** in-transit = items of pending `StockTransfer` rows; no extra stock table. |
 | C-8 | Invoice numbers without duplicates | `<branch code>-<running number>` needs a per-branch counter row locked with `select_for_update()` inside the sale transaction, plus `unique=True` as the last guard. **Resolved (Stage 5):** `InvoiceCounter` per branch, locked; `Sale.invoice_no` unique. |
 | C-9 | "Allocations never exceed the payment" | A database constraint cannot sum several rows; enforce it in the payment service (inside the transaction) and test it. **IMPLEMENTED (Stage 5):** allocations are made only from a payment's unallocated part, under a lock on the customer row; tested. |
-| C-10 | Head Office expenses | Nullable `branch` (null = Head Office) or a flag. Decide before Stage 8. |
+| C-10 | Head Office expenses | **Resolved (Stage 8):** nullable `branch`, null = Head Office (owner, 2026-12-08). |
 
 ## Open questions for the client (PENDING CONFIRMATION)
 1. **VAT:** Resolved 2026-12-08: included in product prices (D-21).
@@ -128,8 +128,8 @@ Source: the confirmed business requirements agreed with the client. Stage 1 is b
 4. **Payment allocation:** automatic oldest-invoice-first is built (default); should the user be able to choose?
 5. **Exchange where the new item is cheaper:** Resolved 2026-12-08: the salesman chooses each time, give the money back or keep it as credit; credit pays dues at that branch first (D-25).
 6. **Returns:** Resolved 2026-12-08: each item is "back to stock" or "damaged" (recorded, not sellable); only at the branch of the sale; a salesman's return needs Owner/Manager approval; no time limit; value = what the customer paid (D-25).
-7. **Employees:** full employee records and payroll, or only salary expense entries?
-8. **Cash closing:** is opening cash the previous day's counted cash? Who signs it off?
+7. **Employees:** Resolved 2026-12-08: each salary has an employee record (`Employee`); salary/bonus expenses link to it. Automatic payroll is not built.
+8. **Cash closing:** Resolved 2026-12-08: opening cash = previous counted cash; Owner, Manager, Accountant or Salesman of the branch closes the day; no approval of expenses.
 9. ~~**Manager scope:** one branch or several?~~ **Answered 2026-12-08: several** (D-16).
 10. **Launch date:** not recorded anywhere; the roadmap uses relative weeks until it is fixed.
 11. **Quantities:** Resolved 2026-12-08: pipes by the metre, tanks in litres; decimal quantities added (D-17). Still open: is a tank *sold* by the litre, or sold as one piece whose size is in litres? "Quantity variations" in PR-01: separate products (current), or variants of one product?

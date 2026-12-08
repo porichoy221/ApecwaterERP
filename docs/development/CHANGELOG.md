@@ -2,6 +2,18 @@
 
 Newest first. Add an entry with every change.
 
+## 2026-12-08 - Stage 8: expenses, employees and daily cash closing
+- **Owner answers (2026-12-08, D-26):** Head Office and branch expenses; no approval; opening cash = previous counted cash; Owner, Manager, Accountant or Salesman closes the day; each salary has an employee record.
+- **New app `expenses`** (migrations `expenses/0001`, `0002` adds 8 categories):
+  - Models: `ExpenseCategory`, `Employee`, `Expense`, `ExpenseReversal` and `CashClosing`.
+  - `User.EXPENSE_ROLES`, `User.CLOSING_ROLES`, `can_handle_expenses`, `can_close_cash` and `can_work_at_head_office()`.
+- **Services:**
+  - `create_expense()`. A salary needs an active employee of the same branch.
+  - `reverse_expense()`: Owner or Manager, with a reason.
+  - `close_cash()` and `cash_preview()` work out expected cash from everything recorded since the last closing (cash only; reversals give it back). The branch row is locked while closing.
+- **Pages:** Expenses (list, new, detail with reverse), Employees (list, new, edit, detail with salaries paid), and Cash closing (list, close the day with the expected figures shown, detail). Menu links: Expenses and Cash closing.
+- 15 new tests (247 in total) pass on PostgreSQL 16.
+
 ## 2026-12-08 - Stage 7: returns and exchanges
 - **Owner answers (2026-12-08, D-25):**
   - The value first lowers the invoice's due. The rest is given back, or kept as credit, which pays other dues at the branch first and then stays as an advance.

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Cash closing - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Daily cash closing</h1>
+    <a class="btn-primary" href="{% url 'closing_create' %}">Close the day</a>
+  </div>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Date</th><th>Branch</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Difference</th><th>Closed by</th></tr></thead>
+    <tbody>
+    {% for c in closings %}
+      <tr><td><a href="{% url 'closing_detail' c.pk %}">{{ c.date|date:"d M Y" }}</a></td><td>{{ c.branch }}</td>
+          <td class="num">{{ c.expected_cash }}</td><td class="num">{{ c.counted_cash }}</td>
+          <td class="num font-semibold {% if c.difference < 0 %}text-red-700{% elif c.difference > 0 %}text-emerald-700{% endif %}">{{ c.difference }}</td>
+          <td>{{ c.closed_by }}</td></tr>
+    {% empty %}<tr><td colspan="6">No closings yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}

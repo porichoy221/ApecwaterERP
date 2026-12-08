@@ -21,6 +21,8 @@
       <a class="text-sky-100 hover:text-white" href="{% url 'transfers_list' %}">Transfers</a>
       {% if user.can_purchase %}<a class="text-sky-100 hover:text-white" href="{% url 'purchasing_purchases' %}">Purchases</a>
       <a class="text-sky-100 hover:text-white" href="{% url 'purchasing_suppliers' %}">Suppliers</a>{% endif %}
+      {% if user.can_handle_expenses %}<a class="text-sky-100 hover:text-white" href="{% url 'expenses_list' %}">Expenses</a>{% endif %}
+      {% if user.can_close_cash %}<a class="text-sky-100 hover:text-white" href="{% url 'closing_list' %}">Cash closing</a>{% endif %}
       {% if user.can_view_branch_list %}<a class="text-sky-100 hover:text-white" href="{% url 'branch_list' %}">Branches</a>{% endif %}
       <span class="text-sky-200">{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }}{% if user.branch %}, {{ user.branch }}{% endif %})</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="cursor-pointer hover:text-white hover:underline" type="submit">Log out</button></form>

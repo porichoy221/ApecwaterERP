@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Expenses - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="page-title mb-0 mr-auto">Expenses</h1>
+    <a class="btn" href="{% url 'employees_list' %}">Employees</a>
+    <a class="btn" href="{% url 'closing_list' %}">Cash closing</a>
+    <a class="btn-primary" href="{% url 'expenses_create' %}">New expense</a>
+  </div>
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>#</th><th>Date</th><th>Branch</th><th>Category</th><th>Method</th><th class="num">Amount</th><th></th></tr></thead>
+    <tbody>
+    {% for e in expenses %}
+      <tr><td><a href="{% url 'expenses_detail' e.pk %}">#{{ e.pk }}</a></td><td class="whitespace-nowrap">{{ e.spent_on|date:"d M Y" }}</td>
+          <td>{{ e.place }}</td><td>{{ e.category }}{% if e.employee %}: {{ e.employee }}{% endif %}</td><td>{{ e.get_method_display }}</td><td class="num">{{ e.amount }}</td>
+          <td>{% if e.is_reversed %}<span class="tag-muted">Reversed</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7">No expenses.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'inventory/_pagination.html' %}
+</div>
+{% endblock %}
