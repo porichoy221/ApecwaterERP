@@ -6,8 +6,9 @@
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <h1 class="page-title mb-0 mr-auto">Returns and exchanges</h1>
     {% include '_print_buttons.html' %}
+    {% if user.can_sell %}<a class="btn-primary no-print" href="{% url 'sales_return_start' %}">{% icon "undo-2" %} New return / exchange</a>{% endif %}
   </div>
-  <p class="mb-3 text-sm text-slate-600">To take a return, open the invoice and click "Return / exchange".</p>
+  <p class="mb-3 text-sm text-ink-600">Find the invoice with "New return / exchange", or open the invoice and click "Return / exchange".</p>
   <div class="no-print mb-4 flex flex-wrap gap-2 text-sm">
     <a class="{% if not status %}tag{% else %}tag-muted{% endif %}" href="?">All</a>
     {% for value, label in statuses %}<a class="{% if status == value %}tag{% else %}tag-muted{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}
@@ -22,7 +23,7 @@
           <td class="font-mono">{{ r.sale.invoice_no }}</td>
           <td>{{ r.customer|default:"Walk-in" }}</td><td>{{ r.branch }}</td>
           <td class="num">{{ r.credit_total }}</td>
-          <td>{% chip r.get_status_display %}</td></tr>
+          <td>{% chip r.get_status_display %}{% if r.is_exchange %} {% chip "Exchange" "transit" %}{% endif %}</td></tr>
     {% empty %}<tr><td colspan="7">No returns.</td></tr>{% endfor %}
     </tbody>
   </table>

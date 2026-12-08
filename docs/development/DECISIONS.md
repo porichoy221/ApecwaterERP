@@ -184,3 +184,11 @@ Requirement lists it. Options: (a) add Tailwind through its standalone build ste
 - **Safe:** the new customer or supplier is added in the same transaction as the sale or purchase, so if saving fails, nothing new is kept. Each one is written to the audit log (`customer.create`, `supplier.create`). Customers and suppliers have a new optional `email` field (migrations `customers/0002`, `purchasing/0002`).
 - **Who:** anyone who may sell may add a customer this way, as on the customer page (PAYMENT_ROLES). Anyone who may purchase may add a supplier.
 
+## D-32 Returns and exchanges are entered from the Returns page, with an Exchange choice
+**Decision (owner request 2026-12-08: "returns and exchanges don't work properly, make it possible to enter them"):**
+- **Start:** Returns → "New return / exchange". Find the invoice by number (it opens straight away), customer phone or name. Only invoices of branches where the user may take returns are listed. The "Return / exchange" button on the invoice still works.
+- **Three choices** on the return page: *Exchange for other items* (the default), *Give the money back*, *Keep as credit for later*. "Give back by" shows only for money back.
+- **Exchange:** saved as a return kept as credit, with `SaleReturn.is_exchange` (migration `sales/0004`). A CHECK ensures it is credit and not a reversal. When it is approved at once (Owner/Manager), the new-sale page opens for the same customer and branch with a note "Exchange for return ...". The credit pays for the new items automatically, so the customer pays only the difference, and anything left stays as credit. A salesman's exchange waits for approval as before. After approval, the return page shows "Make exchange sale".
+- **Walk-in exchange or credit:** type the customer's phone and name, and a new customer is added (D-31) in the same transaction as the return.
+- No change to how stock and money move: the return and the new sale use the existing rules (D-25).
+

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}New return or exchange - Apec Water{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="page-title">New return or exchange</h1>
+  <p class="mb-4 text-sm text-ink-600">Find the invoice the items came from. Type the invoice number (it opens straight away), or the customer's phone or name.</p>
+  <form method="get" class="mb-4 flex max-w-xl gap-2">
+    <input type="search" name="q" value="{{ q }}" placeholder="Invoice no., customer phone or name" autofocus>
+    <button class="btn-primary" type="submit">{% icon "search" %} Find</button>
+  </form>
+  {% if q %}
+    {% if sales %}
+    <div class="overflow-x-auto">
+    <table class="data-table">
+      <thead><tr><th>Invoice</th><th>Date</th><th>Branch</th><th>Customer</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody>
+      {% for s in sales %}
+        <tr><td><a class="font-semibold" href="{% url 'sales_detail' s.pk %}">{{ s.invoice_no }}</a></td>
+          <td class="whitespace-nowrap">{{ s.created_at|date:"d M Y" }}</td><td>{{ s.branch }}</td>
+          <td>{% if s.customer %}{{ s.customer.name }} <span class="text-ink-600">{{ s.customer.phone }}</span>{% else %}<span class="text-ink-600">Walk-in</span>{% endif %}</td>
+          <td class="num">{{ s.total }}</td>
+          <td class="text-right"><a class="btn" href="{% url 'sales_return_create' s.pk %}">{% icon "undo-2" %} Return / exchange</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="empty"><span class="empty-icon">{% icon "receipt-text" %}</span><p class="font-semibold">No invoice found</p><p class="text-sm text-ink-600">Only invoices of your own branches are searched. Check the number or phone.</p></div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

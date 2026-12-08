@@ -175,6 +175,15 @@ Django builds a temporary empty database per run, so tests never touch real or d
 | New supplier typed on the purchase; the same name in other capitals reuses it; supplier needed, not both | owner request |
 | Phone lookup answers found or not found | sale page |
 
+## Returns and exchanges entry (IMPLEMENTED, D-32)
+| Test | Protects |
+|---|---|
+| Exchange: approved return kept as credit, new-sale page opens for the same customer and branch, credit pays the new items, rest stays as credit | owner request |
+| Salesman exchange waits; "Make exchange sale" appears after approval | approval rule |
+| Walk-in exchange needs a name for a new phone, then adds the customer | D-31 |
+| Exchange flag cannot be set on a refund (CHECK) | database |
+| "New return / exchange" finds the invoice by number or phone; other branches and accountants are kept out | branch rule, roles |
+
 ## What to test in every later stage
 | Kind | Example |
 |---|---|

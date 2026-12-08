@@ -403,13 +403,18 @@ def return_credit(sale_item, quantity, net_value):
     return (net_value * quantity / sale_item.quantity).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def create_return(*, user, sale, lines, settlement, refund_method='', customer=None, note='', is_reversal=False):
+def create_return(*, user, sale, lines, settlement, refund_method='', customer=None, note='', is_reversal=False,
+                  is_exchange=False):
     """Enter a return for `sale` at the sale's own branch (owner, 2026-12-08).
 
     `lines`: list of `ReturnLine`. `settlement`: SaleReturn.Settlement.
     `customer`: only for a walk-in sale kept as credit (who gets it).
+    `is_exchange`: the customer takes other items; the value is kept as
+    credit (D-32) and the next sale for this customer at the branch uses it.
     An Owner or Manager's return is approved at once; a salesman's waits.
     """
+    if is_exchange:
+        settlement = SaleReturn.Settlement.CREDIT
     branch = sale.branch
     check_can_request_return(user, branch)
     if not lines:
@@ -454,13 +459,13 @@ def create_return(*, user, sale, lines, settlement, refund_method='', customer=N
         sale_return = SaleReturn.objects.create(
             branch=branch, sale=sale, customer=customer, settlement=settlement, refund_method=refund_method,
             note=note.strip(), credit_total=sum((p[3] for p in priced), ZERO), requested_by=user,
-            is_reversal=is_reversal)
+            is_reversal=is_reversal, is_exchange=is_exchange)
         for item, quantity, condition, credit in priced:
             SaleReturnItem.objects.create(sale_return=sale_return, sale_item=item, quantity=quantity,
                                           condition=condition, credit=credit)
         audit(user=user, action='return.created', obj=sale_return, description=sale_return.number,
               reason=note.strip(), details={'sale': sale.invoice_no, 'value': sale_return.credit_total,
-                                            'settlement': settlement})
+                                            'settlement': settlement, 'exchange': is_exchange})
         if user.can_reverse:
             _approve(sale_return, user)
     return sale_return

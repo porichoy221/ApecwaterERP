@@ -4,11 +4,12 @@
 {% block content %}
 <div class="panel">
   <div class="mb-3 flex flex-wrap items-center gap-3">
-    <h1 class="page-title mb-0 mr-auto">Return <span class="font-mono">{{ ret.number }}</span> {% chip ret.get_status_display %}</h1>
+    <h1 class="page-title mb-0 mr-auto">Return <span class="font-mono">{{ ret.number }}</span> {% chip ret.get_status_display %}{% if ret.is_exchange %} {% chip "Exchange" "transit" %}{% endif %}</h1>
     {% if ret.status == 'approved' %}
       <a class="btn-primary" href="{% url 'sales_return_receipt' ret.pk 'customer' %}" target="_blank">Print customer receipt</a>
       <a class="btn" href="{% url 'sales_return_receipt' ret.pk 'office' %}" target="_blank">Print office copy</a>
-      {% if ret.credited and user.can_sell %}<a class="btn" href="{% url 'sales_create' %}?phone={{ ret.customer.phone|urlencode }}">New sale (exchange)</a>{% endif %}
+      {% if ret.is_exchange and user.can_sell %}<a class="btn-primary" href="{{ exchange_url }}">{% icon "repeat" %} Make exchange sale</a>
+      {% elif ret.credited and user.can_sell %}<a class="btn" href="{% url 'sales_create' %}?phone={{ ret.customer.phone|urlencode }}">New sale (uses the credit)</a>{% endif %}
     {% endif %}
   </div>
   <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
@@ -22,7 +23,7 @@
     {% if ret.rejection_reason %}<dt class="text-slate-500">Reason</dt><dd>{{ ret.rejection_reason }}</dd>{% endif %}
   </dl>
   {% if summary %}<p class="mt-3 text-sm font-semibold">{{ summary }}</p>{% endif %}
-  {% if ret.is_pending %}<p class="mt-3 text-sm text-slate-600">Waiting for an Owner or Manager of {{ ret.branch }}. Nothing has changed in stock or money yet.</p>{% endif %}
+  {% if ret.is_pending %}<p class="mt-3 text-sm text-ink-600">Waiting for an Owner or Manager of {{ ret.branch }}. Nothing has changed in stock or money yet.{% if ret.is_exchange %} After approval, click "Make exchange sale" here to add the new items.{% endif %}</p>{% endif %}
 </div>
 <div class="panel">
   <table class="data-table">
